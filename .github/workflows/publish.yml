@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
   publish:
@@ -30,3 +31,16 @@ jobs:
           git add -f index.html .nojekyll
           git commit -m "Publish travel planner site"
           git push --force origin gh-pages
+
+      - name: Enable GitHub Pages from gh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          code=$(curl -s -o /tmp/pages.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages" \
+            -d '{"source":{"branch":"gh-pages","path":"/"}}')
+          echo "pages api status: $code"
+          cat /tmp/pages.json
+          test "$code" = "201" -o "$code" = "409"
