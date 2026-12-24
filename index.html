@@ -1,0 +1,2889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>行迹 · 旅行规划工作台</title>
+<link rel="preconnect" href="https://fastly.jsdelivr.net">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/noto-serif-sc@5.2.8/index.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/noto-sans-sc@5.2.8/index.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/dm-serif-display@5.2.8/400.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style id="appStyles">
+/* ============ Base ============ */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow:hidden}
+button,input,select,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,textarea,select{outline:none}
+img{max-width:100%}
+a{color:var(--forest)}
+::selection{background:rgba(222,106,76,.22)}
+:root{
+  --paper:#F4F0E7; --paper-deep:#EAE3D6; --panel:#FFFDF8; --panel-soft:#F8F4EB;
+  --ink:#1D2A25; --ink-2:#3B4842; --muted:#7F867F; --muted-2:#A3A8A1;
+  --line:rgba(29,42,37,.11); --line-strong:rgba(29,42,37,.19);
+  --forest:#1E5C4B; --forest-deep:#154136; --forest-soft:#E7F0EB;
+  --coral:#DE6A4C; --coral-soft:#FBEDE7; --gold:#D6A243;
+  --shadow-sm:0 2px 8px rgba(32,42,36,.06); --shadow-md:0 10px 28px rgba(32,42,36,.10); --shadow-lg:0 24px 70px rgba(32,42,36,.16);
+  --serif:"Noto Serif SC Variable","Noto Serif SC","Songti SC","STSong","Source Han Serif SC",Georgia,serif;
+  --sans:"Noto Sans SC Variable","Noto Sans SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  --num:"DM Serif Display","Noto Serif SC Variable","Noto Serif SC",Georgia,serif;
+  --header-h:64px;
+}
+*{scrollbar-width:thin;scrollbar-color:#CFC7B8 transparent}
+*::-webkit-scrollbar{width:7px;height:7px}
+*::-webkit-scrollbar-thumb{background:#CFC7B8;border-radius:99px}
+*::-webkit-scrollbar-track{background:transparent}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:inline-block;vertical-align:middle}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible,[tabindex]:focus-visible{outline:2px solid rgba(30,92,75,.55);outline-offset:2px}
+.spacer{flex:1}
+
+/* ============ Boot ============ */
+.boot{position:fixed;inset:0;z-index:9999;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease,visibility .35s}
+body.ready .boot{opacity:0;visibility:hidden;pointer-events:none}
+.boot-mark{width:58px;height:58px;border-radius:18px;background:var(--forest);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:28px;font-weight:700;box-shadow:var(--shadow-md);animation:bootPulse 1.4s ease-in-out infinite}
+.boot p{margin:0;color:var(--muted);font-size:13px;letter-spacing:.08em}
+@keyframes bootPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+/* ============ App shell & header ============ */
+.app-shell{height:100dvh;display:flex;flex-direction:column;min-height:0}
+.app-header{height:var(--header-h);flex:none;position:sticky;top:0;z-index:1100;display:flex;align-items:center;gap:14px;padding:0 20px;background:rgba(251,248,242,.93);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;flex:none;padding:4px 2px;border-radius:12px}
+.brand:hover .brand-mark{transform:rotate(-4deg)}
+.brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#256655,#164337);color:#FBF4E4;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:19px;font-weight:700;box-shadow:0 4px 12px rgba(22,67,55,.24);transition:transform .2s;position:relative;overflow:hidden}
+.brand-mark:after{content:"";position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.14)}
+.brand-word{display:flex;flex-direction:column;line-height:1.05;gap:3px;text-align:left}
+.brand-name{font-family:var(--serif);font-weight:900;font-size:20px;letter-spacing:.12em;color:var(--ink)}
+.brand-sub{font-size:8px;letter-spacing:.22em;color:var(--muted);font-weight:600}
+.header-divider{width:1px;height:24px;background:var(--line);flex:none}
+.trip-title-btn{display:flex;align-items:center;gap:7px;min-width:0;max-width:340px;padding:7px 10px;border-radius:10px;transition:background .18s}
+.trip-title-btn:hover{background:rgba(29,42,37,.055)}
+.trip-title-text{font-family:var(--serif);font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-title-btn .ic{width:14px;height:14px;color:var(--muted);opacity:.75}
+.header-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+.header-spacer{flex:1}
+.save-status{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap;margin-right:2px}
+.save-dot{width:6px;height:6px;border-radius:50%;background:#3E9B75;box-shadow:0 0 0 3px rgba(62,155,117,.13);flex:none}
+.save-status.is-saving .save-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(214,162,67,.15);animation:blink 1s infinite}
+.save-status.is-error .save-dot{background:var(--coral);box-shadow:0 0 0 3px rgba(222,106,76,.15)}
+@keyframes blink{50%{opacity:.4}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;transition:all .18s ease;flex:none}
+.btn .ic{width:15px;height:15px}
+.btn-ghost{color:var(--ink-2);border:1px solid var(--line);background:rgba(255,253,248,.6)}
+.btn-ghost:hover{background:#fff;border-color:var(--line-strong);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.btn-primary{background:var(--forest);color:#fff;box-shadow:0 5px 14px rgba(30,92,75,.24);padding:0 16px}
+.btn-primary:hover{background:var(--forest-deep);transform:translateY(-1px);box-shadow:0 8px 18px rgba(30,92,75,.28)}
+.btn-coral{background:var(--coral);color:#fff;box-shadow:0 5px 14px rgba(222,106,76,.25)}
+.btn-coral:hover{filter:brightness(.96);transform:translateY(-1px)}
+.btn-soft{background:var(--panel-soft);border:1px solid var(--line);color:var(--ink-2)}
+.btn-soft:hover{background:#fff;border-color:var(--line-strong)}
+.btn-danger{color:#B8472D;border:1px solid rgba(222,106,76,.32);background:rgba(251,237,231,.5)}
+.btn-danger:hover{background:var(--coral-soft);border-color:rgba(222,106,76,.5)}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-2);transition:all .16s;flex:none}
+.icon-btn:hover{background:rgba(29,42,37,.06);color:var(--ink)}
+.icon-btn.sm{width:30px;height:30px;border-radius:8px}
+.icon-btn.sm .ic{width:15px;height:15px}
+.menu-wrap{position:relative;flex:none}
+.menu-btn{border:1px solid var(--line);background:rgba(255,253,248,.6)}
+.dropdown{position:absolute;right:0;top:calc(100% + 9px);width:218px;background:#FFFDF9;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow-lg);padding:7px;z-index:1300;animation:popIn .16s ease}
+.dropdown[hidden]{display:none}
+.dropdown button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:9px;font-size:13px;text-align:left;color:var(--ink-2);transition:background .14s}
+.dropdown button:hover{background:var(--panel-soft);color:var(--ink)}
+.dropdown button .ic{width:15px;height:15px;color:var(--muted)}
+.dropdown button.danger{color:#B8472D}
+.dropdown .dd-sep{height:1px;background:var(--line);margin:6px 4px}
+@keyframes popIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
+
+/* ============ Workspace ============ */
+.workspace{flex:1;min-height:0;display:flex;position:relative;background:var(--paper)}
+.sidebar{width:322px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:20}
+.sidebar-head{padding:16px 16px 10px;display:flex;align-items:flex-start;gap:10px;flex:none}
+.eyebrow{display:block;font-size:9px;letter-spacing:.2em;font-weight:700;color:var(--muted-2);margin-bottom:5px}
+.sidebar-head h2{margin:0;font-family:var(--serif);font-size:20px;font-weight:700;display:flex;align-items:baseline;gap:9px;letter-spacing:.01em}
+.sidebar-head h2 small{font-family:var(--sans);font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0}
+.overview-btn{margin-left:auto;margin-top:2px;width:34px;height:34px;border-radius:10px;background:var(--panel-soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--forest);transition:all .16s}
+.overview-btn:hover{background:var(--forest-soft);border-color:rgba(30,92,75,.25);transform:translateY(-1px)}
+.sidebar-filter{display:flex;gap:6px;padding:2px 16px 11px;overflow-x:auto;flex:none;border-bottom:1px solid var(--line);scrollbar-width:none}
+.sidebar-filter::-webkit-scrollbar{display:none}
+.filter-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:11.5px;font-weight:500;white-space:nowrap;flex:none;transition:all .16s}
+.filter-chip:hover{background:var(--panel-soft);color:var(--ink-2)}
+.filter-chip .fdot{width:6px;height:6px;border-radius:50%;background:var(--dc,var(--forest));flex:none}
+.filter-chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.filter-chip.on .fdot{box-shadow:0 0 0 2px rgba(255,255,255,.22)}
+.sidebar-scroll{flex:1;overflow-y:auto;padding:12px 14px 26px;min-height:0;overscroll-behavior:contain}
+.demo-note{display:flex;align-items:center;gap:7px;padding:9px 10px 9px 11px;border-radius:12px;background:#F6EFE1;border:1px dashed rgba(173,135,64,.36);color:#7B6234;font-size:11.5px;line-height:1.5;margin-bottom:14px}
+.demo-note .ic{width:14px;height:14px;color:#B38B3E}
+.demo-note span{flex:1}
+.demo-note button{font-size:11.5px;font-weight:600;color:#8A5A20;text-decoration:underline;text-underline-offset:2px;flex:none;white-space:nowrap}
+.day-block{margin-bottom:20px;position:relative}
+.day-head{display:flex;align-items:flex-start;gap:10px;padding:2px 2px 4px}
+.day-badge{width:42px;height:42px;border-radius:13px;background:var(--dc);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:17px;letter-spacing:.02em;box-shadow:0 5px 12px color-mix(in srgb,var(--dc) 28%,transparent);flex:none;position:relative;overflow:hidden}
+.day-badge:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,rgba(255,255,255,.18),transparent 55%)}
+.day-head-main{flex:1;min-width:0;padding-top:1px}
+.day-title-input{display:block;width:100%;border:0;background:transparent;font-family:var(--serif);font-weight:700;font-size:15.5px;line-height:1.35;padding:2px 4px;margin-left:-4px;border-radius:6px;transition:background .15s}
+.day-title-input:hover{background:rgba(29,42,37,.04)}
+.day-title-input:focus{background:#fff;box-shadow:0 0 0 1px var(--line-strong)}
+.day-sub{display:flex;align-items:center;gap:5px;margin-top:3px;padding-left:1px;color:var(--muted);font-size:11px}
+.day-sub .ic{width:12px;height:12px;opacity:.7}
+.day-date-input{border:0;background:transparent;font-size:11px;color:var(--muted);padding:1px 0;width:106px;cursor:pointer}
+.day-date-input:hover{color:var(--ink-2)}
+.day-count{white-space:nowrap}
+.day-note{display:flex;align-items:flex-start;gap:8px;width:calc(100% - 52px);margin:4px 0 8px 52px;text-align:left;padding:7px 9px;border-radius:9px;background:rgba(248,244,235,.75);border:1px solid transparent;color:var(--muted);font-size:11.5px;line-height:1.55;transition:all .16s}
+.day-note span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.day-note .ic{width:12px;height:12px;margin-top:2px;opacity:.55}
+.day-note:hover{background:#F5F0E5;border-color:var(--line);color:var(--ink-2)}
+.day-note.is-empty span{color:var(--muted-2)}
+.day-spots{display:flex;flex-direction:column;gap:7px;padding-left:0;min-height:8px;border-radius:12px;transition:background .15s,box-shadow .15s}
+.day-spots.drag-over{background:color-mix(in srgb,var(--dc) 7%,transparent);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--dc) 35%,transparent)}
+.spot-card{position:relative;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 9px;background:#fff;border:1px solid var(--line);border-radius:13px;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s,background .16s;min-height:60px;user-select:none}
+.spot-card:hover{border-color:color-mix(in srgb,var(--dc) 35%,var(--line));box-shadow:0 6px 16px rgba(32,42,36,.08);transform:translateY(-1px)}
+.spot-card.is-active{border-color:var(--dc);background:#fff;box-shadow:0 0 0 1px var(--dc),0 9px 20px color-mix(in srgb,var(--dc) 14%,transparent)}
+.spot-card.is-active:before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--dc)}
+.spot-card.is-dragging{opacity:.35;transform:scale(.98)}
+.spot-card.drag-above{box-shadow:0 -3px 0 var(--dc),0 6px 16px rgba(32,42,36,.08)}
+.spot-card.drag-below{box-shadow:0 3px 0 var(--dc),0 6px 16px rgba(32,42,36,.08)}
+.spot-index{width:27px;height:27px;border-radius:50%;background:color-mix(in srgb,var(--dc) 12%,#fff);color:var(--dc);font-family:var(--num);font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.spot-card.is-active .spot-index{background:var(--dc);color:#fff}
+.spot-thumb{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:var(--panel-soft)}
+.spot-thumb-ph{display:flex;align-items:center;justify-content:center;color:var(--dc);background:color-mix(in srgb,var(--dc) 8%,#fff)}
+.spot-thumb-ph .ic{width:17px;height:17px;opacity:.75}
+.spot-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.spot-name{display:block;font-size:13.5px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.spot-meta{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden}
+.spot-time{font-size:10.5px;font-weight:600;color:var(--ink-2);background:var(--panel-soft);padding:2px 5px;border-radius:4px;letter-spacing:.01em;flex:none}
+.spot-cat{font-size:10.5px;color:var(--muted);background:color-mix(in srgb,var(--dc) 8%,transparent);padding:2px 6px;border-radius:99px;white-space:nowrap;flex:none}
+.spot-dur{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drag-handle{width:20px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--muted-2);cursor:grab;flex:none;opacity:.45;transition:opacity .15s}
+.spot-card:hover .drag-handle{opacity:.9}
+.drag-handle:active{cursor:grabbing}
+.add-spot-inline{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:36px;margin-top:1px;border:1px dashed var(--line-strong);border-radius:11px;color:var(--muted);font-size:11.5px;transition:all .16s;background:rgba(248,244,235,.35)}
+.add-spot-inline:hover{border-color:color-mix(in srgb,var(--dc) 48%,var(--line));color:var(--dc);background:color-mix(in srgb,var(--dc) 5%,#fff)}
+.add-spot-inline .ic{width:13px;height:13px}
+.add-day-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:42px;border:1px dashed var(--line-strong);border-radius:13px;color:var(--muted);font-size:12.5px;font-weight:500;margin-top:2px;transition:all .16s;background:rgba(248,244,235,.3)}
+.add-day-btn:hover{border-color:var(--forest);color:var(--forest);background:var(--forest-soft)}
+.empty-state{padding:26px 14px;text-align:center;color:var(--muted)}
+.empty-state .ic{width:30px;height:30px;opacity:.4;margin-bottom:8px}
+.empty-state p{margin:0 0 4px;font-size:12.5px;line-height:1.7}
+
+/* ============ Map panel ============ */
+.map-panel{flex:1;min-width:0;position:relative;overflow:hidden;background:#DDE6DF}
+#map{position:absolute;inset:0;z-index:1;background:#DDE6DF}
+#map.picking{cursor:crosshair}
+#map.picking .leaflet-interactive{cursor:crosshair}
+.leaflet-tile-pane{filter:saturate(.82) contrast(.97) brightness(1.025)}
+.map-panel.is-sat .leaflet-tile-pane{filter:none}
+.leaflet-container{font-family:var(--sans)}
+.map-filters{position:absolute;left:16px;top:16px;z-index:500;display:flex;gap:6px;padding:5px;background:rgba(255,253,249,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);border-radius:999px;box-shadow:0 8px 24px rgba(24,42,35,.12);max-width:calc(100% - 170px);overflow-x:auto;scrollbar-width:none}
+.map-filters::-webkit-scrollbar{display:none}
+.map-filters .filter-chip{height:30px;border-color:transparent;background:transparent;padding:0 12px;font-size:12px}
+.map-filters .filter-chip:hover{background:rgba(29,42,37,.06);color:var(--ink)}
+.map-filters .filter-chip.on{background:var(--ink);color:#fff}
+.map-tools{position:absolute;right:16px;top:16px;z-index:500;display:flex;align-items:center;gap:7px}
+.basemap-switch{display:flex;padding:3px;border-radius:999px;background:rgba(255,253,249,.92);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(24,42,35,.12)}
+.basemap-switch button{height:28px;padding:0 11px;border-radius:999px;font-size:11.5px;color:var(--muted);font-weight:500;transition:all .16s}
+.basemap-switch button.on{background:var(--forest);color:#fff;box-shadow:0 3px 8px rgba(30,92,75,.25)}
+.map-tool-btn{width:36px;height:36px;border-radius:50%;background:rgba(255,253,249,.92);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(24,42,35,.12);display:flex;align-items:center;justify-content:center;color:var(--ink-2);transition:all .16s}
+.map-tool-btn:hover{background:#fff;color:var(--forest);transform:translateY(-1px)}
+.map-tool-btn .ic{width:16px;height:16px}
+.pick-banner{position:absolute;left:50%;top:70px;transform:translate(-50%,-12px);z-index:600;display:flex;align-items:center;gap:9px;padding:9px 10px 9px 14px;background:var(--ink);color:#fff;border-radius:999px;box-shadow:0 14px 34px rgba(15,28,23,.3);font-size:12.5px;opacity:0;visibility:hidden;transition:all .22s ease;white-space:nowrap;max-width:calc(100% - 32px)}
+body.picking .pick-banner{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.pick-banner .pulse{width:7px;height:7px;border-radius:50%;background:#F2B66D;box-shadow:0 0 0 4px rgba(242,182,109,.25);animation:blink 1.2s infinite;flex:none}
+.pick-banner span{overflow:hidden;text-overflow:ellipsis}
+.pick-banner button{height:26px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;font-size:11.5px;flex:none}
+.pick-banner button:hover{background:rgba(255,255,255,.24)}
+.map-add-btn{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:500;display:flex;align-items:center;gap:7px;height:42px;padding:0 18px 0 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:500;box-shadow:0 12px 30px rgba(16,31,25,.28);transition:all .18s;white-space:nowrap}
+.map-add-btn:hover{background:var(--forest);transform:translateX(-50%) translateY(-2px);box-shadow:0 15px 34px rgba(16,31,25,.32)}
+.map-add-btn .ic{width:15px;height:15px}
+body.picking .map-add-btn{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(8px)}
+.map-insight{position:absolute;left:16px;bottom:16px;z-index:500;width:212px;padding:13px 14px;border-radius:16px;background:rgba(255,253,249,.93);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.75);box-shadow:0 12px 30px rgba(24,42,35,.14)}
+.map-insight .mi-kicker{font-size:8.5px;letter-spacing:.18em;font-weight:700;color:var(--muted-2);display:block;margin-bottom:5px}
+.map-insight .mi-main{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.map-insight .mi-num{font-family:var(--num);font-size:23px;line-height:1;color:var(--ink)}
+.map-insight .mi-desc{font-size:11.5px;color:var(--muted)}
+.map-insight .mi-legend{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.mi-leg{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted)}
+.mi-leg i{width:6px;height:6px;border-radius:50%;background:var(--dc);display:block}
+.map-attribution{position:absolute;right:12px;bottom:6px;z-index:450;font-size:9.5px;color:rgba(37,52,45,.55);background:rgba(255,255,255,.55);padding:1px 5px;border-radius:4px;pointer-events:none}
+.map-fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:linear-gradient(135deg,#E5EDE7,#D7E3DC);color:var(--ink-2);z-index:10;text-align:center;padding:24px}
+.map-fallback.show{display:flex}
+.map-fallback p{margin:0;font-size:13px;line-height:1.7;color:var(--muted)}
+.leaflet-control-zoom{border:0!important;box-shadow:0 8px 24px rgba(24,42,35,.15)!important;border-radius:12px!important;overflow:hidden;margin:0 16px 28px 0!important}
+.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:32px!important;color:var(--ink-2)!important;background:rgba(255,253,249,.94)!important;border-bottom:1px solid var(--line)!important;font-family:var(--sans)!important;font-size:18px!important}
+.leaflet-control-zoom a:hover{background:#fff!important;color:var(--forest)!important}
+xj-marker-wrap{background:none!important;border:none!important}
+.xj-marker-wrap{background:none!important;border:0!important}
+.xj-marker{width:38px;height:46px;position:relative;cursor:pointer;transform-origin:50% 100%;transition:transform .2s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 5px 7px rgba(15,30,24,.3))}
+.xj-marker .pin{position:absolute;left:2px;top:1px;width:34px;height:34px;border-radius:50% 50% 50% 8px;background:var(--c);border:2.5px solid #fff;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;transition:background .2s}
+.xj-marker .pin span{transform:rotate(45deg);font-family:var(--num);font-size:15px;line-height:1;color:#fff;padding-top:1px;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.xj-marker:after{content:"";position:absolute;left:50%;bottom:1px;width:14px;height:5px;border-radius:50%;background:rgba(15,30,24,.22);transform:translateX(-50%);filter:blur(2px)}
+.xj-marker:hover{transform:scale(1.08) translateY(-2px);z-index:5}
+.xj-marker.is-active{transform:scale(1.16) translateY(-3px);z-index:6}
+.xj-marker.is-active .pin{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 24%,transparent)}
+.xj-marker.is-searching{animation:pinBounce .7s ease}
+@keyframes pinBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-10px) scale(1.1)}65%{transform:translateY(0)}}
+.leaflet-tooltip.xj-tip{background:var(--ink);color:#fff;border:0;border-radius:8px;box-shadow:0 6px 18px rgba(16,28,24,.22);font-size:11.5px;font-weight:500;padding:5px 9px;font-family:var(--sans)}
+.leaflet-tooltip.xj-tip:before{display:none}
+.leaflet-popup-content-wrapper{border-radius:16px!important;padding:0!important;overflow:hidden;box-shadow:0 20px 46px rgba(16,32,26,.22)!important;background:#FFFDF9!important}
+.leaflet-popup-content{margin:0!important;width:236px!important;line-height:1.4!important}
+.leaflet-popup-tip{background:#FFFDF9!important;box-shadow:none!important}
+.leaflet-container a.leaflet-popup-close-button{top:8px!important;right:8px!important;width:24px!important;height:24px!important;border-radius:50%;background:rgba(255,255,255,.88)!important;color:var(--ink)!important;font-size:17px!important;line-height:22px!important;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.xj-pop-cover{height:104px;position:relative;background:linear-gradient(135deg,var(--c),#1c2f28);overflow:hidden}
+.xj-pop-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.xj-pop-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(10,25,20,.35))}
+.xj-pop-cover .xj-pop-day{position:absolute;left:10px;bottom:8px;z-index:2;color:#fff;font-size:10.5px;font-weight:600;background:rgba(15,30,24,.4);backdrop-filter:blur(6px);padding:3px 8px;border-radius:99px}
+.xj-pop-body{padding:12px 13px 13px}
+.xj-pop-title{font-family:var(--serif);font-size:16px;font-weight:700;line-height:1.35;margin:0 0 4px;color:var(--ink)}
+.xj-pop-meta{font-size:10.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 7px;margin-bottom:8px}
+.xj-pop-addr{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xj-pop-actions{display:flex;gap:6px}
+.xj-pop-btn{flex:1;height:30px;border-radius:8px;font-size:11.5px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:4px;background:var(--forest);color:#fff}
+.xj-pop-btn:hover{background:var(--forest-deep)}
+.xj-pop-btn.ghost{flex:none;width:32px;background:var(--panel-soft);color:var(--muted);border:1px solid var(--line)}
+.xj-pop-btn.ghost:hover{color:#B8472D;background:var(--coral-soft)}
+.xj-pop-btn .ic{width:13px;height:13px}
+
+/* ============ Editor panel ============ */
+.editor{width:404px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:19}
+.editor-head{min-height:52px;padding:9px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);flex:none;background:rgba(255,253,248,.92)}
+.ed-crumb{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--muted)}
+.ed-crumb .ed-day-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--dc,var(--forest)) 10%,#fff);color:var(--dc,var(--forest));font-weight:600;white-space:nowrap}
+.ed-crumb .ed-day-pill i{width:5px;height:5px;border-radius:50%;background:var(--dc,var(--forest))}
+.ed-crumb b{font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-head-actions{margin-left:auto;display:flex;align-items:center;gap:2px}
+.editor-scroll{flex:1;overflow-y:auto;min-height:0;padding-bottom:44px;overscroll-behavior:contain}
+.ed-cover{position:relative;height:168px;margin:14px 16px 0;border-radius:17px;overflow:hidden;background:linear-gradient(135deg,#DDE9E2,#F2E4D2);cursor:pointer}
+.ed-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.ed-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,28,22,.02) 50%,rgba(12,28,22,.5));pointer-events:none}
+.ed-cover-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--forest);background-image:radial-gradient(rgba(30,92,75,.13) 1px,transparent 1px);background-size:14px 14px}
+.ed-cover-empty .ic{width:24px;height:24px;opacity:.75}
+.ed-cover-empty span{font-size:12px;font-weight:500}
+.ed-cover-empty small{font-size:10.5px;color:var(--muted)}
+.ed-cover-tools{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;display:flex;align-items:center;gap:6px}
+.ed-cover-tools .spacer{flex:1}
+.cover-chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.9);color:var(--ink);font-size:11px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.12);backdrop-filter:blur(6px);transition:all .15s}
+.cover-chip:hover{background:#fff;transform:translateY(-1px)}
+.cover-chip .ic{width:13px;height:13px}
+.cover-chip.round{width:28px;padding:0;justify-content:center}
+.cover-chip.dark{background:rgba(20,37,31,.55);color:#fff}
+.cover-chip.dark:hover{background:rgba(20,37,31,.75)}
+.ed-title-row{padding:17px 18px 0}
+.ed-name-input{display:block;width:100%;border:0;background:transparent;font-family:var(--serif);font-size:25px;font-weight:700;line-height:1.3;letter-spacing:.01em;padding:2px 0;border-bottom:1.5px solid transparent;transition:border-color .18s}
+.ed-name-input:hover{border-color:var(--line)}
+.ed-name-input:focus{border-color:var(--forest)}
+.ed-name-input::placeholder{color:#B8B5AC}
+.ed-sub-input{display:block;width:100%;border:0;background:transparent;font-size:13.5px;line-height:1.65;color:var(--muted);margin-top:5px;padding:2px 0;border-bottom:1.5px solid transparent}
+.ed-sub-input:focus{border-color:var(--line-strong);color:var(--ink-2)}
+.ed-sub-input::placeholder{color:var(--muted-2)}
+.ed-section{padding:16px 18px 0}
+.ed-section+.ed-section{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.ed-sec-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.ed-sec-label .lbl{font-size:9.5px;letter-spacing:.17em;font-weight:700;color:var(--muted-2);text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.ed-sec-label .lbl .cn{font-size:12px;letter-spacing:.03em;font-weight:600;color:var(--ink-2);text-transform:none}
+.ed-sec-label .hint{font-size:10.5px;color:var(--muted-2)}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.span2{grid-column:1/-1}
+.field label{font-size:10.5px;color:var(--muted);font-weight:500;padding-left:1px}
+.field input,.field select,.field textarea{width:100%;height:38px;border-radius:10px;border:1px solid transparent;background:var(--panel-soft);padding:0 10px;font-size:12.5px;color:var(--ink);transition:all .16s;min-width:0}
+.field textarea{height:auto;padding:10px 11px;line-height:1.65;resize:vertical;min-height:76px}
+.field input:hover,.field select:hover,.field textarea:hover{background:#F5F0E6}
+.field input:focus,.field select:focus,.field textarea:focus{background:#fff;border-color:rgba(30,92,75,.45);box-shadow:0 0 0 3px rgba(30,92,75,.08)}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted-2)}
+.field select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237F867F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:27px;cursor:pointer}
+.loc-row{display:flex;gap:7px;align-items:stretch}
+.loc-row .field{flex:1}
+.locate-btn{flex:none;align-self:flex-end;height:38px;padding:0 11px;border-radius:10px;background:var(--forest-soft);color:var(--forest);font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:5px;transition:all .16s;white-space:nowrap}
+.locate-btn:hover{background:#DAE8E0;transform:translateY(-1px)}
+.locate-btn .ic{width:14px;height:14px}
+.rte-wrap{background:var(--panel-soft);border-radius:12px;overflow:hidden;transition:box-shadow .18s}
+.rte-wrap:focus-within{box-shadow:0 0 0 2px rgba(30,92,75,.18)}
+.rte-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 7px;border-bottom:1px solid var(--line);background:rgba(243,238,228,.72)}
+.tb-btn{height:27px;min-width:27px;padding:0 6px;border-radius:7px;font-size:11px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;transition:all .14s}
+.tb-btn:hover{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(30,40,35,.08)}
+.tb-btn .ic{width:14px;height:14px}
+.tb-btn.txt{font-family:var(--serif);font-size:12px;letter-spacing:.02em}
+.tb-sep{width:1px;height:16px;background:var(--line);margin:0 3px;flex:none}
+.rich-editor{min-height:186px;padding:13px 14px 16px;background:#FFFDF9;font-size:13.5px;line-height:1.9;color:var(--ink-2);outline:none;word-break:break-word}
+.rich-editor:empty:before{content:attr(data-placeholder);color:var(--muted-2);pointer-events:none;white-space:pre-wrap}
+.rich-editor p{margin:0 0 10px}
+.rich-editor p:last-child{margin-bottom:0}
+.rich-editor h3{font-family:var(--serif);font-size:17px;line-height:1.5;color:var(--ink);margin:14px 0 7px}
+.rich-editor h3:first-child{margin-top:0}
+.rich-editor ul,.rich-editor ol{padding-left:20px;margin:6px 0 11px}
+.rich-editor li{margin:3px 0}
+.rich-editor blockquote{margin:12px 0;padding:9px 12px;background:#F8F2E7;border-left:3px solid var(--coral);border-radius:0 9px 9px 0;font-family:var(--serif);font-size:14px;color:#4A554F}
+.rich-editor figure.inline-fig{margin:13px 0}
+.rich-editor figure.inline-fig img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px}
+.rich-editor figure.inline-fig figcaption{font-size:10.5px;color:var(--muted);text-align:center;margin-top:5px;line-height:1.5}
+.rich-editor a{color:var(--forest);text-decoration:underline;text-underline-offset:2px}
+.album-head{display:flex;align-items:center;gap:6px}
+.mini-link{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);padding:4px 7px;border-radius:7px;transition:all .14s;white-space:nowrap}
+.mini-link:hover{background:var(--panel-soft);color:var(--forest)}
+.mini-link .ic{width:12px;height:12px}
+.album-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.album-item{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--panel-soft);cursor:pointer}
+.album-item img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+.album-item:hover img{transform:scale(1.05)}
+.album-item .cover-tag{position:absolute;left:5px;top:5px;background:rgba(20,37,31,.72);color:#fff;font-size:9px;padding:2px 6px;border-radius:99px;backdrop-filter:blur(4px)}
+.album-item .album-acts{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:flex-end;gap:3px;padding:16px 5px 5px;background:linear-gradient(transparent,rgba(10,24,19,.65));opacity:0;transition:opacity .18s}
+.album-item:hover .album-acts,.album-item:focus-within .album-acts{opacity:1}
+@media (hover:none){.album-item .album-acts{opacity:1}}
+.alb-act{width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.9);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:all .14s}
+.alb-act:hover{background:#fff;color:var(--forest);transform:translateY(-1px)}
+.alb-act.danger:hover{color:#B8472D}
+.alb-act .ic{width:12px;height:12px}
+.album-add{aspect-ratio:1;border-radius:10px;border:1px dashed var(--line-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:10.5px;background:rgba(248,244,235,.4);transition:all .16s}
+.album-add:hover{border-color:var(--forest);color:var(--forest);background:var(--forest-soft)}
+.album-add .ic{width:17px;height:17px}
+.ed-footer{padding:20px 18px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ed-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:2px}
+.stat-box{padding:11px 8px;border-radius:12px;background:var(--panel-soft);text-align:center}
+.stat-box b{display:block;font-family:var(--num);font-size:21px;font-weight:400;line-height:1.1;color:var(--ink)}
+.stat-box span{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.overview-tip{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;color:var(--muted);line-height:1.65;background:var(--panel-soft);padding:10px 12px;border-radius:11px;margin-top:10px}
+.overview-tip .ic{width:14px;height:14px;margin-top:2px;color:var(--gold);flex:none}
+.overview-cta{margin-top:18px;display:flex;gap:8px}
+.overview-cta .btn{flex:1;height:40px}
+
+/* ============ Mobile tabs ============ */
+.mobile-tabs{display:none}
+
+/* ============ Modal / toast / lightbox ============ */
+.modal-backdrop{position:fixed;inset:0;z-index:3000;background:rgba(14,26,21,.46);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:22px;animation:fadeIn .18s ease}
+.modal{width:min(100%,460px);max-height:calc(100dvh - 44px);overflow:auto;background:#FFFDF9;border-radius:22px;box-shadow:0 30px 80px rgba(10,24,19,.32);animation:modalIn .22s cubic-bezier(.2,.8,.2,1);position:relative}
+.modal.wide{width:min(100%,600px)}
+.modal-head{padding:22px 24px 0;display:flex;align-items:flex-start;gap:12px}
+.modal-head .mh-text{flex:1;min-width:0}
+.modal-head h3{margin:0;font-family:var(--serif);font-size:21px;font-weight:700;line-height:1.35}
+.modal-head p{margin:6px 0 0;font-size:12px;line-height:1.65;color:var(--muted)}
+.modal-close{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--panel-soft);flex:none;transition:all .15s}
+.modal-close:hover{background:#EFE9DD;color:var(--ink)}
+.modal-close .ic{width:15px;height:15px}
+.modal-body{padding:18px 24px 4px}
+.modal-foot{padding:16px 24px 22px;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.modal-foot .btn{height:38px;padding:0 17px}
+.modal-foot .btn-danger{margin-right:auto}
+.confirm-msg{font-size:13.5px;line-height:1.8;color:var(--ink-2);margin:0;white-space:pre-line}
+.color-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.color-swatch{width:30px;height:30px;border-radius:50%;background:var(--c);position:relative;border:2px solid transparent;transition:transform .15s}
+.color-swatch:hover{transform:scale(1.08)}
+.color-swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--c)}
+.color-swatch.on:after{content:"";position:absolute;inset:0;border:2px solid #fff;border-radius:50%}
+.help-steps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 14px}
+.help-step{padding:13px 13px 12px;border-radius:13px;background:var(--panel-soft);border:1px solid var(--line)}
+.help-step b{display:flex;align-items:center;gap:7px;font-family:var(--serif);font-size:14px;margin-bottom:5px}
+.help-step b i{width:21px;height:21px;border-radius:50%;background:var(--forest);color:#fff;font-style:normal;font-family:var(--num);font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.help-step p{margin:0;font-size:11.5px;line-height:1.7;color:var(--muted)}
+.help-notes{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.help-notes li{display:flex;gap:7px;font-size:11.5px;color:var(--muted);line-height:1.65}
+.help-notes li .ic{width:13px;height:13px;margin-top:2px;color:var(--forest);flex:none}
+.lightbox{position:fixed;inset:0;z-index:4000;background:rgba(8,18,14,.9);display:flex;align-items:center;justify-content:center;padding:26px;animation:fadeIn .18s}
+.lightbox img{max-width:94vw;max-height:88vh;border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,.45);object-fit:contain}
+.lightbox .lb-close{position:absolute;right:20px;top:20px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center}
+.lightbox .lb-close:hover{background:rgba(255,255,255,.26)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.toast-wrap{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:5000;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+.toast{display:flex;align-items:center;gap:8px;padding:10px 15px;border-radius:999px;background:rgba(23,38,32,.94);color:#fff;font-size:12.5px;box-shadow:0 12px 32px rgba(10,24,19,.28);backdrop-filter:blur(8px);animation:toastIn .25s cubic-bezier(.2,.8,.2,1);max-width:100%}
+.toast .ic{width:15px;height:15px;color:#8FD3B6;flex:none}
+.toast.warn .ic{color:#F2C277}
+.toast.out{animation:toastOut .25s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.97)}}
+
+/* ============ Guide view ============ */
+.guide-view{position:fixed;inset:0;z-index:1500;background:#EDE8DE;overflow-y:auto;display:none;scroll-behavior:smooth}
+body.guide-open .guide-view{display:block}
+body.guide-open .app-shell,body.guide-open .mobile-tabs{display:none}
+.guide-topbar{position:sticky;top:0;z-index:20;height:60px;padding:0 22px;display:flex;align-items:center;gap:10px;background:rgba(247,244,238,.93);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.guide-topbar .gt-brand{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-weight:700;font-size:16px;margin-right:auto}
+.guide-topbar .gt-brand .brand-mark{width:30px;height:30px;border-radius:9px;font-size:16px}
+.gt-note{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.gt-short{display:none}
+.guide-topbar .btn{height:34px;font-size:12.5px}
+.guide-doc{max-width:1080px;margin:28px auto 70px;background:#FFFDF9;border-radius:24px;overflow:hidden;box-shadow:0 26px 70px rgba(30,42,36,.13)}
+.guide-hero{position:relative;height:min(64vh,580px);min-height:440px;background:linear-gradient(140deg,#1B4F42 0%,#3D6B5C 45%,#D17B58 100%);color:#fff;overflow:hidden;isolation:isolate}
+.guide-hero>.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.guide-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,26,21,.08) 0%,rgba(10,26,21,.16) 36%,rgba(10,26,21,.8) 100%)}
+.guide-hero-empty{position:absolute;inset:0;z-index:-2;background-image:radial-gradient(rgba(255,255,255,.18) 1px,transparent 1px);background-size:22px 22px}
+.guide-hero-content{position:absolute;left:0;right:0;bottom:0;padding:48px 56px 44px;z-index:2}
+.guide-kicker{display:flex;align-items:center;gap:11px;font-size:10.5px;font-weight:600;letter-spacing:.24em;opacity:.88;margin-bottom:16px}
+.guide-kicker:before{content:"";width:34px;height:1px;background:rgba(255,255,255,.72)}
+.guide-hero h1{margin:0 0 14px;font-family:var(--serif);font-weight:900;font-size:clamp(36px,5vw,66px);line-height:1.18;letter-spacing:.02em;max-width:840px;text-shadow:0 4px 28px rgba(0,0,0,.28);overflow-wrap:anywhere}
+.guide-hero .gsub{margin:0 0 26px;max-width:640px;font-size:clamp(14px,1.7vw,19px);font-weight:300;line-height:1.75;opacity:.94;text-shadow:0 2px 16px rgba(0,0,0,.28)}
+.gchips{display:flex;flex-wrap:wrap;gap:9px}
+.gchip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(8px);font-size:12px;white-space:nowrap}
+.gchip .ic{width:14px;height:14px}
+.guide-body{padding:0 56px 56px}
+.gintro{display:grid;grid-template-columns:190px 1fr;gap:38px;padding:52px 0 44px;border-bottom:1px solid var(--line)}
+.g-side-label{font-size:9.5px;letter-spacing:.2em;font-weight:700;color:var(--muted-2);text-transform:uppercase}
+.g-side-label b{display:block;font-family:var(--serif);font-size:20px;letter-spacing:.05em;color:var(--ink);font-weight:700;margin-top:6px}
+.g-side-label:after{content:"";display:block;width:36px;height:2px;background:var(--coral);margin-top:14px;border-radius:2px}
+.gintro-text{font-size:15.5px;line-height:1.95;color:var(--ink-2);min-width:0}
+.gintro-text>p:first-child::first-letter{font-family:var(--serif);font-size:1.75em;font-weight:700;float:left;line-height:.9;margin:6px 8px 0 0;color:var(--forest)}
+.gnote p{margin:0 0 13px}
+.gnote h3{font-family:var(--serif);font-size:21px;line-height:1.5;color:var(--ink);margin:24px 0 10px;font-weight:700}
+.gnote h3:first-child,.gintro-text h3:first-child{margin-top:0}
+.gnote ul,.gintro-text ul,.gnote ol,.gintro-text ol{padding-left:22px;margin:4px 0 14px}
+.gnote li,.gintro-text li{margin:5px 0}
+.gnote blockquote,.gintro-text blockquote{margin:20px 0;padding:13px 18px;background:#F8F1E5;border-left:3px solid var(--dc,var(--coral));border-radius:0 12px 12px 0;font-family:var(--serif);font-size:16.5px;line-height:1.8;color:#44514A}
+.gnote figure,.gintro-text figure{margin:22px 0}
+.gnote figure img,.gintro-text figure img{display:block;width:100%;max-height:480px;object-fit:cover;border-radius:15px}
+.gnote figcaption,.gintro-text figcaption{font-size:11.5px;color:var(--muted);text-align:center;margin-top:8px;line-height:1.6}
+.gnote a,.gintro-text a{color:var(--forest);text-decoration:underline;text-underline-offset:3px}
+.gtoc{padding:42px 0 14px}
+.gtoc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.gtoc-head h2{margin:0;font-family:var(--serif);font-size:26px;font-weight:700}
+.gtoc-head span{font-size:11.5px;color:var(--muted)}
+.gtoc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gtoc-card{padding:16px 15px 15px;border-radius:15px;background:var(--panel-soft);border:1px solid var(--line);position:relative;overflow:hidden}
+.gtoc-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dc)}
+.gtoc-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.gtoc-day{font-family:var(--num);font-size:21px;color:var(--dc);line-height:1}
+.gtoc-date{font-size:10.5px;color:var(--muted)}
+.gtoc-card h3{margin:0 0 8px;font-family:var(--serif);font-size:15.5px;line-height:1.45;font-weight:700}
+.gtoc-list{font-size:11.5px;color:var(--muted);line-height:1.75}
+.gday{padding-top:52px}
+.gday+.gday{border-top:1px solid var(--line);margin-top:52px}
+.gday-head{display:flex;align-items:flex-start;gap:18px;margin-bottom:28px}
+.gday-num{flex:none;width:64px;height:64px;border-radius:18px;background:var(--dc);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:26px;box-shadow:0 10px 22px color-mix(in srgb,var(--dc) 28%,transparent);position:relative;overflow:hidden}
+.gday-num:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,rgba(255,255,255,.2),transparent 55%)}
+.gday-titlebox{flex:1;min-width:0;padding-top:1px}
+.gday-date{display:block;font-size:11px;letter-spacing:.13em;font-weight:600;color:var(--dc);margin-bottom:4px}
+.gday-titlebox h2{margin:0;font-family:var(--serif);font-size:clamp(24px,2.6vw,32px);font-weight:700;line-height:1.35;letter-spacing:.01em}
+.gday-lead{margin:10px 0 0;font-size:14px;line-height:1.85;color:var(--muted);max-width:700px}
+.gday-spots{display:flex;flex-direction:column;gap:30px}
+.gspot{display:grid;grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);gap:30px;align-items:start;padding:16px;border-radius:20px;background:#FBF8F2;border:1px solid rgba(29,42,37,.07)}
+.gspot.no-media{grid-template-columns:1fr;padding:22px 24px}
+.gspot:nth-child(even) .gspot-media{order:2}
+.gspot-media{position:sticky;top:76px;border-radius:14px;overflow:hidden;background:#E8E2D6}
+.gspot-media img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.gspot.no-media .gspot-content{max-width:none}
+.gspot-content{min-width:0;padding:6px 4px 6px 0}
+.gspot.no-media .gspot-content{padding:0}
+.gspot-kicker{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:9px}
+.gspot-idx{font-family:var(--num);font-size:20px;line-height:1;color:var(--dc);margin-right:3px}
+.gmeta{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-2);background:#fff;border:1px solid var(--line);padding:3px 8px;border-radius:99px;white-space:nowrap}
+.gmeta .ic{width:11px;height:11px;color:var(--muted)}
+.gmeta.cat{color:var(--dc);border-color:color-mix(in srgb,var(--dc) 26%,transparent);background:color-mix(in srgb,var(--dc) 7%,#fff);font-weight:500}
+.gspot-content h3{margin:0 0 6px;font-family:var(--serif);font-size:clamp(22px,2.3vw,27px);font-weight:700;line-height:1.35;letter-spacing:.01em}
+.gaddr{display:flex;align-items:flex-start;gap:5px;margin:0 0 14px;font-size:11.5px;color:var(--muted);line-height:1.55}
+.gaddr .ic{width:12px;height:12px;margin-top:2px;flex:none}
+.gnote{font-size:15px;line-height:1.95;color:var(--ink-2)}
+.gmuted{color:var(--muted-2)!important;font-style:italic}
+.gtips{display:flex;gap:10px;margin:20px 0 0;padding:12px 14px;border-radius:12px;background:#FFFDF9;border:1px solid var(--line);border-left:3px solid var(--gold)}
+.gtips-t{flex:none;font-size:11px;font-weight:700;color:#9C742A;letter-spacing:.04em;white-space:nowrap;padding-top:1px}
+.gtips p{margin:0;font-size:12px;line-height:1.75;color:var(--ink-2)}
+.ggallery{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.ggallery figure{margin:0}
+.ggallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:11px}
+.ggallery figcaption{font-size:10.5px;color:var(--muted);text-align:center;margin-top:5px;line-height:1.5}
+.gday-empty{padding:28px;border:1px dashed var(--line-strong);border-radius:16px;text-align:center;color:var(--muted-2);font-size:13px;background:#FBF8F2}
+.guide-footer{padding:46px 56px 50px;text-align:center;border-top:1px solid var(--line);margin-top:48px;background:#FAF7F1}
+.guide-footer .gf-mark{width:40px;height:40px;border-radius:12px;background:var(--forest);color:#fff;font-family:var(--serif);font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.guide-footer p{margin:0;font-family:var(--serif);font-size:14px;color:var(--ink-2);letter-spacing:.04em}
+.guide-footer small{display:block;margin-top:5px;font-size:10.5px;color:var(--muted-2);letter-spacing:.08em}
+.guide-empty{padding:70px 30px;text-align:center;color:var(--muted)}
+.guide-empty .ic{width:38px;height:38px;opacity:.35;margin-bottom:10px}
+.guide-empty p{margin:0 0 6px;font-size:13.5px;line-height:1.8}
+body.export-guide{overflow:auto!important;background:#EDE8DE!important;height:auto}
+body.export-guide .guide-view{position:static!important;display:block!important;overflow:visible!important;background:#EDE8DE!important}
+body.export-guide .guide-topbar{display:none!important}
+
+/* ============ Responsive ============ */
+@media (max-width:1280px){
+  .sidebar{width:292px}
+  .editor{width:368px}
+  .header-meta{display:none}
+  .trip-title-btn{max-width:250px}
+}
+@media (max-width:1120px){
+  .header-io .btn-text{display:none}
+  .header-io{width:36px;padding:0}
+  .header-add .btn-text{display:none}
+  .header-add{width:36px;padding:0}
+}
+@media (max-width:1020px){
+  :root{--header-h:58px}
+  .app-header{padding:0 12px;gap:7px}
+  .brand-word,.header-divider,.header-meta,.header-io,.header-add,.save-status span{display:none}
+  .brand{gap:0}
+  .brand-mark{width:33px;height:33px;font-size:18px}
+  .trip-title-btn{max-width:none;flex:1;min-width:0;max-width:320px;padding:5px 7px}
+  .trip-title-text{font-size:14.5px}
+  .header-spacer{display:none}
+  .save-status{margin-left:auto;margin-right:0}
+  .btn-primary{padding:0 12px;font-size:12.5px;height:34px}
+  .btn-primary .btn-text{display:inline}
+  .icon-btn{width:34px;height:34px}
+  .workspace{display:block;height:calc(100dvh - var(--header-h) - 62px);margin-bottom:62px;background:var(--paper)}
+  .sidebar,.map-panel,.editor{position:absolute;inset:0;width:auto;height:100%;border:0;display:none}
+  .workspace[data-mobile-panel="itinerary"] .sidebar{display:flex}
+  .workspace[data-mobile-panel="map"] .map-panel{display:block}
+  .workspace[data-mobile-panel="editor"] .editor{display:flex}
+  .sidebar{border-right:0}
+  .editor{border-left:0}
+  .sidebar-head{padding:16px 16px 10px}
+  .editor-scroll{padding-bottom:30px}
+  .ed-cover{height:190px}
+  .mobile-tabs{display:flex;position:fixed;left:0;right:0;bottom:0;height:62px;z-index:1200;background:rgba(255,253,249,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:5px 18px env(safe-area-inset-bottom,0px);align-items:stretch;justify-content:space-around}
+  .m-tab{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:500;border-radius:12px;transition:all .16s;position:relative}
+  .m-tab .ic{width:20px;height:20px}
+  .m-tab.on{color:var(--forest)}
+  .m-tab.on:before{content:"";position:absolute;top:0;width:22px;height:3px;border-radius:99px;background:var(--forest)}
+  .m-tab.center .ic{width:22px;height:22px}
+  .map-insight{display:none}
+  .map-filters{left:12px;right:12px;top:12px;max-width:none;width:auto}
+  .map-tools{right:12px;top:58px;gap:5px}
+  .basemap-switch button{padding:0 9px;font-size:11px}
+  .map-tool-btn{width:34px;height:34px}
+  .pick-banner{top:104px}
+  .map-add-btn{bottom:18px}
+  .guide-topbar{padding:0 12px;gap:6px;height:54px}
+  .guide-topbar .gt-brand{font-size:14px;white-space:nowrap;flex:none}
+  .guide-topbar .gt-brand .brand-mark{width:28px;height:28px;font-size:15px}
+  .guide-topbar .gt-note{display:none}
+  .guide-topbar .gt-long{display:none}
+  .guide-topbar .gt-short{display:inline}
+  .guide-topbar .btn{margin-left:0}
+  .guide-topbar .gt-spacer{margin-right:auto}
+  .guide-topbar .btn{padding:0 11px;height:32px;font-size:11.5px}
+  .guide-topbar .btn .btn-text.long{display:none}
+  .guide-doc{margin:0;border-radius:0;box-shadow:none;max-width:none}
+  .guide-hero{min-height:460px;height:68vh;max-height:620px}
+  .guide-hero-content{padding:30px 22px 28px}
+  .guide-hero h1{font-size:clamp(32px,9vw,46px)}
+  .guide-hero .gsub{font-size:14.5px;margin-bottom:18px}
+  .gchips{gap:6px}
+  .gchip{padding:6px 9px;font-size:10.5px}
+  .guide-body{padding:0 20px 34px}
+  .gintro{grid-template-columns:1fr;gap:16px;padding:34px 0 30px}
+  .g-side-label:after{margin-top:10px}
+  .gintro-text{font-size:14.5px;line-height:1.9}
+  .gtoc{padding:30px 0 8px}
+  .gtoc-grid{grid-template-columns:1fr;gap:9px}
+  .gtoc-card{padding:13px 14px}
+  .gtoc-card h3{margin-bottom:4px}
+  .gtoc-list{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .gday{padding-top:34px}
+  .gday+.gday{margin-top:34px}
+  .gday-head{gap:12px;margin-bottom:18px}
+  .gday-num{width:50px;height:50px;border-radius:14px;font-size:21px}
+  .gday-titlebox h2{font-size:23px}
+  .gday-lead{font-size:13px;margin-top:7px}
+  .gday-spots{gap:18px}
+  .gspot{grid-template-columns:1fr;gap:14px;padding:11px;border-radius:17px}
+  .gspot:nth-child(even) .gspot-media{order:0}
+  .gspot-media{position:static;border-radius:12px}
+  .gspot-media img{aspect-ratio:16/10}
+  .gspot-content{padding:2px 3px 6px}
+  .gspot.no-media{padding:17px 15px}
+  .gspot-content h3{font-size:22px}
+  .gnote{font-size:14.5px;line-height:1.9}
+  .gtips{flex-direction:column;gap:4px;margin-top:16px}
+  .ggallery{gap:7px}
+  .guide-footer{padding:34px 20px 38px;margin-top:34px}
+  .modal-backdrop{padding:12px;align-items:flex-end}
+  .modal{width:100%;max-height:88dvh;border-radius:22px 22px 16px 16px}
+  .modal-head{padding:20px 20px 0}
+  .modal-body{padding:16px 20px 4px}
+  .modal-foot{padding:14px 20px 20px}
+  .help-steps{grid-template-columns:1fr}
+  .toast-wrap{bottom:78px}
+  .lightbox{padding:14px}
+}
+@media (max-width:380px){
+  .map-insight{display:none}
+  .field-grid{grid-template-columns:1fr}
+  .field.span2{grid-column:auto}
+  .ed-name-input{font-size:22px}
+}
+
+/* ============ Print ============ */
+@media print{
+  @page{size:A4;margin:0}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .app-shell,.mobile-tabs,.boot,.toast-wrap,.modal-backdrop,.lightbox,.guide-topbar{display:none!important}
+  .guide-view{position:static!important;display:block!important;overflow:visible!important;background:#fff!important;height:auto!important}
+  .guide-doc{max-width:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;background:#fff!important}
+  .guide-hero{height:252mm!important;min-height:0!important;max-height:none!important;page-break-after:always;break-after:page}
+  .guide-hero-content{padding:0 16mm 16mm!important}
+  .guide-hero h1{font-size:42pt!important}
+  .guide-hero .gsub{font-size:15pt!important}
+  .gchip{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(18,34,29,.46)!important;border-color:rgba(255,255,255,.38)!important}
+  .guide-body{padding:0 15mm 12mm!important}
+  .gintro{padding:14mm 0 11mm!important}
+  .gtoc{padding:11mm 0 8mm!important;break-after:page;page-break-after:always}
+  .gtoc-grid{grid-template-columns:repeat(3,1fr)!important}
+  .gday{padding-top:10mm!important;break-before:page;page-break-before:always}
+  .gday:first-of-type{break-before:auto;page-break-before:auto}
+  .gday+.gday{margin-top:0!important}
+  .gspot{break-inside:avoid;page-break-inside:avoid;background:#FBF8F2!important}
+  .gspot-media{position:static!important}
+  .guide-footer{display:none!important}
+  a{text-decoration:none!important}
+}
+</style>
+</head>
+<body>
+<!-- ===== SVG icon sprite ===== -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L5 20"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17 14c2.4.5 4 2.7 4 5.2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9L12 3Z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.2 6h.01M4.2 12h.01M4.2 18h.01"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M9 11H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v4c0 3-1.5 5-4 6M20 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v4c0 3-1.5 5-4 6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h9a7 7 0 0 1 7 7"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5"/><path d="M20 12h-9a7 7 0 0 0-7 7"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.1 1.9c-.9.7-1.7 1.2-1.7 2.4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Z"/><path d="M9 4v14m6-12v14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="m3 21 1.2-5.2L16.5 3.5a2.1 2.1 0 0 1 3 3L7.2 18.8 3 21Z"/><path d="m14.5 5.5 4 4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
+</svg>
+
+<div class="boot" id="boot"><div class="boot-mark">迹</div><p>正在整理你的地图…</p></div>
+
+<!-- ===== App shell ===== -->
+<div class="app-shell" id="appShell">
+  <header class="app-header">
+    <button class="brand" type="button" data-action="overview" title="打开旅行概览" aria-label="行迹 · 打开旅行概览">
+      <span class="brand-mark">迹</span>
+      <span class="brand-word"><span class="brand-name">行迹</span><span class="brand-sub">TRAVEL STUDIO</span></span>
+    </button>
+    <span class="header-divider"></span>
+    <button class="trip-title-btn" type="button" data-action="overview" title="编辑旅行概览">
+      <span class="trip-title-text" id="headerTripTitle">我的旅行计划</span>
+      <svg class="ic" aria-hidden="true"><use href="#i-edit"></use></svg>
+    </button>
+    <span class="header-meta" id="headerTripMeta"></span>
+    <span class="header-spacer"></span>
+    <div class="save-status" id="saveStatus"><span class="save-dot"></span><span id="saveText">已保存</span></div>
+    <input type="file" id="importInput" accept=".json,application/json" hidden>
+    <button class="btn btn-ghost header-io" type="button" data-action="import" title="导入备份 JSON"><svg class="ic"><use href="#i-upload"></use></svg><span class="btn-text">导入</span></button>
+    <button class="btn btn-ghost header-io" type="button" data-action="export" title="导出备份 JSON"><svg class="ic"><use href="#i-download"></use></svg><span class="btn-text">导出</span></button>
+    <button class="btn btn-ghost header-add" type="button" data-action="add-spot" title="在地图上添加地点"><svg class="ic"><use href="#i-plus"></use></svg><span class="btn-text">添加地点</span></button>
+    <button class="btn btn-primary" type="button" data-action="preview" title="预览完整攻略"><svg class="ic"><use href="#i-eye"></use></svg><span class="btn-text">预览攻略</span></button>
+    <div class="menu-wrap">
+      <button class="icon-btn menu-btn" type="button" id="moreBtn" aria-label="更多操作" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-more"></use></svg></button>
+      <div class="dropdown" id="moreMenu" hidden>
+        <button type="button" data-action="overview"><svg class="ic"><use href="#i-compass"></use></svg><span>旅行概览与封面</span></button>
+        <button type="button" data-action="import"><svg class="ic"><use href="#i-upload"></use></svg><span>导入 JSON 备份</span></button>
+        <button type="button" data-action="export"><svg class="ic"><use href="#i-download"></use></svg><span>导出 JSON 备份</span></button>
+        <div class="dd-sep"></div>
+        <button type="button" data-action="help"><svg class="ic"><use href="#i-help"></use></svg><span>使用说明</span></button>
+        <button type="button" data-action="load-demo"><svg class="ic"><use href="#i-sparkle"></use></svg><span>载入示例行程</span></button>
+        <button type="button" class="danger" data-action="clear-demo"><svg class="ic"><use href="#i-trash"></use></svg><span>清空为空白行程</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace" data-mobile-panel="map">
+    <!-- Left: itinerary -->
+    <aside class="sidebar" aria-label="行程列表">
+      <div class="sidebar-head">
+        <div>
+          <span class="eyebrow">ITINERARY</span>
+          <h2>我的行程 <small id="sidebarStats">0 天 · 0 站</small></h2>
+        </div>
+        <button class="overview-btn" type="button" data-action="overview" title="旅行概览与封面" aria-label="旅行概览与封面"><svg class="ic"><use href="#i-compass"></use></svg></button>
+      </div>
+      <div class="sidebar-filter" id="sidebarFilter"></div>
+      <div class="sidebar-scroll" id="sidebarScroll"></div>
+    </aside>
+
+    <!-- Center: map -->
+    <section class="map-panel" id="mapPanel" aria-label="行程地图">
+      <div id="map"></div>
+      <div class="map-filters" id="mapFilters" aria-label="按天筛选"></div>
+      <div class="map-tools">
+        <div class="basemap-switch" role="group" aria-label="底图样式">
+          <button type="button" data-base="std" class="on">地图</button>
+          <button type="button" data-base="sat">卫星</button>
+        </div>
+        <button class="map-tool-btn" type="button" id="fitBtn" title="适配全部地点" aria-label="适配全部地点"><svg class="ic"><use href="#i-fit"></use></svg></button>
+      </div>
+      <div class="pick-banner" id="pickBanner"><span class="pulse"></span><span id="pickBannerText">在地图上点击位置，即可添加地点</span><button type="button" id="pickCancel">取消</button></div>
+      <button class="map-add-btn" type="button" id="mapAddBtn"><svg class="ic"><use href="#i-plus"></use></svg><span>在地图上添加地点</span></button>
+      <div class="map-insight" id="mapInsight"></div>
+      <div class="map-attribution">地图数据 © 高德地图</div>
+      <div class="map-fallback" id="mapFallback">
+        <svg class="ic" style="width:30px;height:30px"><use href="#i-map"></use></svg>
+        <p>地图组件没有加载出来<br>请检查网络后刷新页面</p>
+        <button class="btn btn-soft" type="button" onclick="location.reload()">重新加载</button>
+      </div>
+    </section>
+
+    <!-- Right: editor -->
+    <aside class="editor" id="editor" aria-label="攻略编辑"></aside>
+  </main>
+
+  <nav class="mobile-tabs" aria-label="移动端面板切换">
+    <button class="m-tab" type="button" data-mpanel="itinerary"><svg class="ic"><use href="#i-list"></use></svg><span>行程</span></button>
+    <button class="m-tab center on" type="button" data-mpanel="map"><svg class="ic"><use href="#i-pin"></use></svg><span>地图</span></button>
+    <button class="m-tab" type="button" data-mpanel="editor"><svg class="ic"><use href="#i-pen"></use></svg><span>手记</span></button>
+  </nav>
+</div>
+
+<!-- ===== Guide preview ===== -->
+<div class="guide-view" id="guideView">
+  <div class="guide-topbar">
+    <div class="gt-brand"><span class="brand-mark">迹</span><span class="gt-long">行迹 · 攻略预览</span><span class="gt-short">行迹</span></div>
+    <span class="gt-note">编辑内容会实时同步到这里</span>
+    <button class="btn btn-ghost" type="button" data-action="close-guide"><svg class="ic"><use href="#i-arrow-left"></use></svg><span class="btn-text">返回编辑</span></button>
+    <button class="btn btn-ghost" type="button" data-action="download-guide-html" title="下载可离线打开、可打印的独立攻略网页"><svg class="ic"><use href="#i-download"></use></svg><span class="btn-text long">下载攻略</span></button>
+    <button class="btn btn-primary" type="button" data-action="print"><svg class="ic"><use href="#i-printer"></use></svg><span class="btn-text">打印 / PDF</span></button>
+  </div>
+  <article class="guide-doc" id="guideDoc"></article>
+</div>
+
+<div id="modalRoot"></div>
+<div id="lightboxRoot"></div>
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+<input type="file" id="coverInput" accept="image/*" hidden>
+<input type="file" id="albumInput" accept="image/*" multiple hidden>
+<input type="file" id="inlineImgInput" accept="image/*" hidden>
+
+<script src="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   行迹 · 旅行规划工作台  —  Part 1: constants, utils, demo data, storage
+   ===================================================================== */
+const HOST = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/';
+const IMG = {
+  cover: HOST + 'AGfeb3J3AouH3JxAQ1AcOBc5nSU',
+  cloudLibrary: HOST + 'K6PmbMsO8o9EQXxBJwKcu4LSnbc',
+  cloudSunset: HOST + 'AGfeb3J3AouH3JxAQ1AcOBc5nSU',
+  food: HOST + 'TVRGbUVmRoGaTbxRvT0c4wuznSe',
+  holidayBeach: HOST + 'Shc0bJiFko9PkYx8YXTcwxfjnoQ',
+  qilouAerial: HOST + 'IIn5bZx0xoeLLSxHMBlcnGCOngc',
+  qilouStreet: HOST + 'GDPDbvvD0ou7NhxL774cSD90nUe',
+  shijiBridge: HOST + 'K5PqbsOIGo14tQxjKDFcmA6hnmf',
+  volcano: HOST + 'ToGDb0MSro2GklxdE0LcCJijnOe'
+};
+const DAY_COLORS = ['#1F6B5B', '#D0673F', '#3E6E9D', '#8A5C9C', '#B68A2E', '#2E7C79', '#A9566A'];
+const CATEGORIES = ['漫步', '美食', '自然', '建筑', '博物馆', '日落', '夜市', '公园', '住宿', '交通', '购物', '其他'];
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+const LS_KEY = 'xingji-travel-state-v1';
+const DB_NAME = 'xingji-travel-db';
+const DB_STORE = 'kv';
+
+/* ---------------- tiny helpers ---------------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+function icon(name, cls = '') { return `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`; }
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const escAttr = esc;
+let _uidSeq = 0;
+function uid(prefix = 'id') {
+  _uidSeq++;
+  return `${prefix}-${Date.now().toString(36)}-${_uidSeq.toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function parseDate(s) {
+  if (!s) return null;
+  const m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  if (d.getFullYear() !== +m[1] || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return null;
+  return d;
+}
+function addDaysStr(s, n) {
+  const d = parseDate(s) || new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function fmtDayDate(s) {
+  const d = parseDate(s);
+  if (!d) return '日期待定';
+  return `${d.getMonth() + 1}月${d.getDate()}日 · 周${WEEKDAYS[d.getDay()]}`;
+}
+function tripDateRange() {
+  let a = state.trip.startDate || '', b = state.trip.endDate || '';
+  if (!a || !b) {
+    const ds = state.days.map(d => d.date).filter(Boolean).sort();
+    a = a || ds[0] || '';
+    b = b || ds[ds.length - 1] || '';
+  }
+  return [a, b];
+}
+function fmtRangeSmart(a, b) {
+  const da = parseDate(a), db = parseDate(b);
+  if (!da && !db) return '日期待定';
+  if (da && !db) return `${da.getFullYear()}.${pad2(da.getMonth() + 1)}.${pad2(da.getDate())}`;
+  if (!da && db) return `— ${db.getFullYear()}.${pad2(db.getMonth() + 1)}.${pad2(db.getDate())}`;
+  const left = `${da.getFullYear()}.${pad2(da.getMonth() + 1)}.${pad2(da.getDate())}`;
+  if (a === b) return left;
+  const right = da.getFullYear() === db.getFullYear()
+    ? `${pad2(db.getMonth() + 1)}.${pad2(db.getDate())}`
+    : `${db.getFullYear()}.${pad2(db.getMonth() + 1)}.${pad2(db.getDate())}`;
+  return `${left} — ${right}`;
+}
+function fmtRangeShort(a, b) {
+  const da = parseDate(a), db = parseDate(b);
+  if (!da && !db) return '日期待定';
+  if (da && !db) return `${da.getMonth() + 1}.${da.getDate()}`;
+  if (!da && db) return `— ${db.getMonth() + 1}.${db.getDate()}`;
+  const left = `${da.getMonth() + 1}.${da.getDate()}`;
+  if (a === b) return left;
+  const right = `${db.getMonth() + 1}.${db.getDate()}`;
+  return `${left} — ${right}`;
+}
+function parseHours(s) {
+  if (!s) return 0;
+  const m = String(s).match(/(\d+(?:\.\d+)?)\s*(小时|小时半|h|H|分钟|min)/);
+  if (!m) { const n = parseFloat(s); return Number.isFinite(n) ? n : 0; }
+  const v = parseFloat(m[1]);
+  if (/分|min/.test(m[2])) return v / 60;
+  return v;
+}
+function parseMoney(s) {
+  if (!s) return 0;
+  const m = String(s).replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+  return m ? parseFloat(m[1]) : 0;
+}
+function clampLatLng(lat, lng) {
+  return { lat: Math.max(-85, Math.min(85, Number(lat))), lng: Math.max(-180, Math.min(180, Number(lng))) };
+}
+function extractImgSrcs(html) {
+  const out = [];
+  String(html || '').replace(/<img\b[^>]*\bsrc="([^"]+)"/gi, (m, src) => { out.push(src.replace(/&amp;/g, '&')); return m; });
+  return out;
+}
+
+/* ---------------- rich text sanitizer ---------------- */
+const KEEP_TAGS = new Set(['P', 'BR', 'H2', 'H3', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'FIGURE', 'FIGCAPTION', 'IMG', 'SPAN', 'DIV']);
+const DROP_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'VIDEO', 'AUDIO', 'CANVAS', 'SVG', 'MATH', 'TEMPLATE', 'NOSCRIPT']);
+function sanitizeHTML(html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = String(html == null ? '' : html);
+  const all = Array.from(tpl.content.querySelectorAll('*'));
+  for (const el of all) {
+    if (!el.parentNode) continue;
+    const tag = el.tagName;
+    if (DROP_TAGS.has(tag)) { el.remove(); continue; }
+    if (!KEEP_TAGS.has(tag)) {
+      const frag = document.createDocumentFragment();
+      while (el.firstChild) frag.appendChild(el.firstChild);
+      el.replaceWith(frag);
+      continue;
+    }
+    for (const attr of Array.from(el.attributes)) {
+      const n = attr.name.toLowerCase();
+      const v = attr.value;
+      if (n.startsWith('on') || n === 'style' || n === 'srcdoc') { el.removeAttribute(attr.name); continue; }
+      if (n === 'class') {
+        if (tag === 'FIGURE' && /\binline-fig\b/.test(v)) el.className = 'inline-fig'; else el.removeAttribute('class');
+        continue;
+      }
+      if (n === 'href') { if (!/^https?:\/\//i.test(v)) el.removeAttribute('href'); continue; }
+      if (n === 'src') { if (!/^(data:image\/(png|jpe?g|webp|gif);|https:\/\/|blob:)/i.test(v)) el.removeAttribute('src'); continue; }
+      if (n === 'target' || n === 'rel' || n === 'loading') { el.removeAttribute(attr.name); continue; }
+      if (!['src', 'href', 'alt', 'title', 'class'].includes(n)) el.removeAttribute(attr.name);
+    }
+    if (tag === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
+    if (tag === 'IMG') { if (el.hasAttribute('src')) el.setAttribute('loading', 'lazy'); }
+  }
+  return tpl.innerHTML;
+}
+
+/* ---------------- download / toast / image helpers ---------------- */
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function safeFilename(s) { return String(s || '旅行计划').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || '旅行计划'; }
+function showToast(message, type = 'ok', duration = 2600) {
+  const wrap = $('#toastWrap'); if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type === 'warn' ? 'warn' : '');
+  el.innerHTML = `${icon(type === 'warn' ? 'info' : 'check')}<span>${esc(message)}</span>`;
+  wrap.appendChild(el);
+  while (wrap.children.length > 3) wrap.firstElementChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, duration);
+}
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result));
+    fr.onerror = () => reject(new Error('read file failed'));
+    fr.readAsDataURL(file);
+  });
+}
+function loadImageEl(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('decode image failed'));
+    img.src = src;
+  });
+}
+async function compressImage(file, maxDim = 1500, quality = 0.82) {
+  if (!file || !/^image\//i.test(file.type || '')) throw new Error('不是图片文件');
+  if (file.size > 18 * 1024 * 1024) throw new Error('单张图片请控制在 18MB 以内');
+  const dataUrl = await readFileAsDataURL(file);
+  const img = await loadImageEl(dataUrl);
+  const ratio = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+  const w = Math.max(1, Math.round((img.naturalWidth || img.width) * ratio));
+  const h = Math.max(1, Math.round((img.naturalHeight || img.height) * ratio));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  const keepPng = (file.type === 'image/png') && (dataUrl.length < 700 * 1024);
+  return keepPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality);
+}
+
+/* =====================================================================
+   Demo itinerary  (fully editable — every field can be changed or cleared)
+   ===================================================================== */
+function buildDemoState() {
+  const al = (src, caption = '') => ({ id: uid('a'), src, caption });
+  const mk = (id, dayId, name, time, duration, category, cost, address, lat, lng, cover, note, tips, album = []) =>
+    ({ id, dayId, name, time, duration, category, cost, address, lat, lng, cover, note, tips, album });
+
+  const spots = {
+    's-shuixiang': mk('s-shuixiang', 'd1', '水巷口 · 老爸茶早餐', '08:30', '1 小时', '美食', '¥25/人',
+      '美兰区水巷口街', 20.0482, 110.3472, IMG.food,
+      `<p>水巷口是骑楼老街旁边最市井的一条街。清晨找一家坐满本地人的老爸茶店，点一壶茶、一只菠萝包，再加一碟凤爪，慢慢吃。</p><blockquote>别急着赶路。在海口，早茶本来就是行程的一部分。</blockquote><p>吃完顺着骑楼廊道往中山路走，正好消食，也开始这一天的老城漫步。</p>`,
+      '老街茶店多为一早营业，建议 8:30 前到，避开旅行团；部分小店只收现金或本地收款码。',
+      [al(IMG.food, '清补凉与老爸茶点')]),
+    's-qilou': mk('s-qilou', 'd1', '骑楼老街', '09:45', '2.5 小时', '漫步', '免费',
+      '龙华区中山路、博爱路一带', 20.0468, 110.3455, IMG.qilouStreet,
+      `<h3>把脚步交给骑楼</h3><p>从水巷口一路走到中山路，南洋式的拱廊、斑驳的女儿墙和木百叶窗会依次出现。上午的光线斜斜打在立面上，是一天里最适合拍照的时候。</p><figure class="inline-fig"><img src="${IMG.qilouAerial}" alt="航拍海口骑楼老街"><figcaption>从空中看，骑楼群的屋脊像一排排起伏的波浪。</figcaption></figure><p>中山路主街适合看建筑，拐进旁边的博爱路、新华路，能看到更真实的日常：修表铺、香烛店、晾在骑楼下的衣服。</p>`,
+      '主街免费开放，全天可逛；上午 9—11 点游客较少。周边停车紧张，建议打车或骑共享单车。',
+      [al(IMG.qilouAerial, '航拍骑楼老街'), al(IMG.qilouStreet, '南洋风格街景')]),
+    's-zhonglou': mk('s-zhonglou', 'd1', '海口钟楼', '12:30', '30 分钟', '建筑', '免费',
+      '龙华区长堤路', 20.0445, 110.3482, '',
+      `<p>从骑楼老街出来，沿水巷口走到长堤路，就能看到红砖钟楼。它是海口的老地标，整点会报时。</p><p>不用专程留太久，路过、拍张照，再顺着长堤路散步去午餐刚刚好。</p>`,
+      '钟楼外观全天可看，不能登楼；中午光线硬，拍人像可以到马路对面的树荫下。'),
+    's-museum': mk('s-museum', 'd1', '海南省博物馆', '14:30', '2 小时', '博物馆', '免费',
+      '琼山区国兴大道 68 号', 20.0168, 110.3848, '',
+      `<p>下午最热的时候躲进博物馆。常设展「南溟奇甸」把海南的历史、海洋和黎苗文化讲得很清楚，是认识这座岛的好起点。</p><ul><li>重点看二楼的海南历史陈列</li><li>文创店里的椰雕和黎锦小物适合当伴手礼</li></ul>`,
+      '免费开放，通常周一闭馆，需提前在官方公众号预约；16:00 后停止入馆。'),
+    's-nightmarket': mk('s-nightmarket', 'd1', '海大南门夜市', '19:00', '2 小时', '夜市', '¥50/人',
+      '美兰区海南大学南门', 20.0628, 110.3352, '',
+      `<p>海大南门每晚都热闹。清补凉、陵水酸粉、烤生蚝、椰子冻……从街头吃到街尾，人均几十块就能很满足。</p><p>先逛一圈再下手，别在第一家就把胃装满。</p>`,
+      '18:30 后摊位陆续出齐，21:00 左右最热闹；附近不好停车，建议打车到海甸三西路附近。'),
+
+    's-volcano': mk('s-volcano', 'd2', '雷琼海口火山群世界地质公园', '08:30', '3 小时', '自然', '¥54/人',
+      '秀英区石山镇', 19.9340, 110.2175, IMG.volcano,
+      `<p>离市区不到一小时车程，就能走进一片保存完好的火山地貌。园区里的马鞍岭火山口可以沿步道一路下到坑底，四周被热带植被包裹，像走进一口绿色的井。</p><p>步道不算难走，但湿度大、台阶多，带瓶水，穿防滑的鞋。沿途能看到火山石民居和叫不出名字的热带植物，慢慢走，别赶。</p>`,
+      '开放时间约 08:00—18:00，建议 8:30 前入园避开人流；山间蚊虫多，备好驱蚊液。',
+      [al(IMG.volcano, '马鞍岭火山口')]),
+    's-lamb': mk('s-lamb', 'd2', '石山 · 壅羊午餐', '12:00', '1.5 小时', '美食', '¥80/人',
+      '秀英区石山镇', 19.9368, 110.2212, '',
+      `<p>石山壅羊是当地的招牌，带皮羊肉炖得软糯，蘸上什锦酱，几乎没有膻味。两个人点小份羊肉、一盘野菜和一份羊粥就够了。</p>`,
+      '火山口公园出口外的石山镇上有不少农家菜馆；周末饭点排队，建议 12 点前到。'),
+    's-holiday': mk('s-holiday', 'd2', '假日海滩', '15:00', '2 小时', '海滩', '免费',
+      '秀英区滨海大道西延线', 20.0258, 110.2055, IMG.holidayBeach,
+      `<p>下午去假日海滩，阳光没那么烈。沙滩很长，岸边的椰林带适合铺一块野餐垫，什么都不做，听浪就好。</p><p>想玩水的话，这一带有冲淋和更衣设施；贵重物品尽量少带，手机记得装进防水袋。</p>`,
+      '沙滩免费，部分水上项目另收费；傍晚蚊虫多，带一小瓶驱蚊水。',
+      [al(IMG.holidayBeach, '假日海滩海岸线')]),
+    's-xixiu': mk('s-xixiu', 'd2', '西秀海滩 · 等一场落日', '17:30', '1.5 小时', '日落', '免费',
+      '秀英区滨海大道', 20.0262, 110.2540, '',
+      `<p>西秀海滩比假日海滩更靠近市区，视野开阔，是海口看日落的经典位置。太阳落到海平线前的那半小时，天空会从金色慢慢变成粉紫色。</p><blockquote>不要卡着日落点才到。提前半小时，占一个面朝西的位置。</blockquote>`,
+      '12 月日落时间大约在 18:05—18:15，出发前再确认当天时间；海边风大，带件薄外套。'),
+
+    's-wanlv': mk('s-wanlv', 'd3', '万绿园', '09:30', '1.5 小时', '公园', '免费',
+      '龙华区滨海大道', 20.0358, 110.3035, '',
+      `<p>海口的城市绿肺，大片椰林和草坪一直延伸到海边。早晨本地人在这里跑步、打太极，节奏很松弛。</p><p>从滨海大道走进来，找一张面朝草坪的长椅坐一会儿，再去下一站。</p>`,
+      '园区免费开放；树荫多，但防晒还是不能省。'),
+    's-yundong': mk('s-yundong', 'd3', '云洞图书馆', '11:00', '2 小时', '建筑', '免费',
+      '龙华区世纪广场路 1 号', 20.0480, 110.3090, IMG.cloudLibrary,
+      `<h3>海边的白色洞穴</h3><p>云洞图书馆像一块被海水打磨过的白色石头，卧在海口湾边。读不读书不重要，坐在临海的洞口看海，本身就值得来一趟。</p><figure class="inline-fig"><img src="${IMG.cloudSunset}" alt="海口湾云洞图书馆晚霞"><figcaption>傍晚的云洞，晚霞把海面染成粉金色。</figcaption></figure><p>馆内需要预约，名额有限；如果约不上，外围步道和草坪也足够舒服。</p>`,
+      '入馆需提前在「海口云洞图书馆」公众号预约，周一闭馆；馆内保持安静，不能携带饮料。',
+      [al(IMG.cloudLibrary, '云洞图书馆'), al(IMG.cloudSunset, '海口湾晚霞')]),
+    's-bridge': mk('s-bridge', 'd3', '世纪大桥 · 海口湾日落', '17:00', '1.5 小时', '日落', '免费',
+      '龙华区滨海大道世纪大桥下', 20.0438, 110.3130, IMG.shijiBridge,
+      `<p>世纪大桥是海口湾最醒目的天际线。傍晚沿着桥下的滨海步道走，看车流在桥上亮起灯，海风从桥墩之间穿过来。</p><p>拍桥的最佳位置在桥西侧的海口湾步道，能把斜拉索、城市和晚霞一起收进画面。</p>`,
+      '桥面不能步行，观景请走桥下滨海步道；日落前后风大，带件外套。',
+      [al(IMG.shijiBridge, '世纪大桥日落')]),
+    's-sky': mk('s-sky', 'd3', '天空之山驿站', '18:30', '1 小时', '建筑', '免费',
+      '美兰区海口湾', 20.0520, 110.3220, '',
+      `<p>旅程的最后一站。纯白的屋面像一片起伏的山丘，走上去可以回望海口湾的夜色。晚上灯亮起来后，很适合慢慢走、拍几张照片，和这座城说再见。</p>`,
+      '户外空间免费开放；若内部展览开放，可现场看告示。返程前留出 30 分钟到车站或机场。')
+  };
+
+  return {
+    version: 1,
+    isDemo: true,
+    trip: {
+      title: '海口 · 三日海岛慢行',
+      subtitle: '从骑楼烟火到西海岸落日，把冬天过成夏天',
+      destination: '海南 · 海口',
+      startDate: '2026-12-25',
+      endDate: '2026-12-27',
+      travelers: '2 人',
+      budget: '¥2,400',
+      cover: IMG.cover,
+      intro: `<p>十二月的海口，风里没有寒意。我们把三天的节奏放得很慢：第一天钻进老城骑楼，在老爸茶的热气里醒来；第二天去火山口看一整片凝固的绿，再把自己交给西海岸的落日；第三天沿着海口湾散步，等世纪大桥亮灯。</p><p>不赶景点，不排满时间表。这份攻略只记录那些值得停下来的地方，以及如何把一顿早餐、一场日落吃得从容。</p>`
+    },
+    days: [
+      { id: 'd1', title: '骑楼烟火 · 老城慢慢走', date: '2026-12-25', overview: '从水巷口的一壶老爸茶开始，沿着长堤路走进百年骑楼，下午去博物馆躲太阳，夜里把胃交给海大南门。', color: DAY_COLORS[0], spots: ['s-shuixiang', 's-qilou', 's-zhonglou', 's-museum', 's-nightmarket'] },
+      { id: 'd2', title: '火山与海 · 西岸落日', date: '2026-12-26', overview: '上午去雷琼火山口吸氧，中午在石山吃一顿壅羊，下午沿着西海岸一路看海，把日落留给西秀海滩。', color: DAY_COLORS[1], spots: ['s-volcano', 's-lamb', 's-holiday', 's-xixiu'] },
+      { id: 'd3', title: '海口湾 · 把海风带回家', date: '2026-12-27', overview: '最后一天不设闹钟。沿着海口湾从万绿园慢慢走到云洞图书馆，在世纪大桥下看完日落，再去天空之山收尾。', color: DAY_COLORS[2], spots: ['s-wanlv', 's-yundong', 's-bridge', 's-sky'] }
+    ],
+    spots,
+    selectedSpotId: 's-qilou',
+    activeDay: 'all',
+    baseLayer: 'std',
+    mobilePanel: 'map'
+  };
+}
+
+function buildBlankState() {
+  const today = todayStr();
+  const d = { id: uid('d'), title: '第一天', date: today, overview: '', color: DAY_COLORS[0], spots: [] };
+  return {
+    version: 1,
+    isDemo: false,
+    trip: { title: '我的旅行计划', subtitle: '', destination: '', startDate: today, endDate: today, travelers: '', budget: '', cover: '', intro: '' },
+    days: [d],
+    spots: {},
+    selectedSpotId: null,
+    activeDay: 'all',
+    baseLayer: 'std',
+    mobilePanel: 'itinerary'
+  };
+}
+
+function normalizeState(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const tripIn = (raw.trip && typeof raw.trip === 'object') ? raw.trip : {};
+  const trip = {
+    title: String(tripIn.title != null ? tripIn.title : '我的旅行计划'),
+    subtitle: String(tripIn.subtitle || ''),
+    destination: String(tripIn.destination || ''),
+    startDate: String(tripIn.startDate || ''),
+    endDate: String(tripIn.endDate || ''),
+    travelers: String(tripIn.travelers || ''),
+    budget: String(tripIn.budget || ''),
+    cover: String(tripIn.cover || ''),
+    intro: String(tripIn.intro || '')
+  };
+  const rawDays = Array.isArray(raw.days) ? raw.days : [];
+  const rawSpots = (raw.spots && typeof raw.spots === 'object') ? raw.spots : {};
+  const spots = {};
+  const days = [];
+  rawDays.forEach((rd, di) => {
+    if (!rd || typeof rd !== 'object') return;
+    const id = String(rd.id || uid('d'));
+    if (days.some(x => x.id === id)) return;
+    const d = {
+      id,
+      title: String(rd.title || `第 ${di + 1} 天`),
+      date: String(rd.date || ''),
+      overview: String(rd.overview || ''),
+      color: /^#[0-9a-fA-F]{6}$/.test(String(rd.color || '')) ? rd.color : DAY_COLORS[di % DAY_COLORS.length],
+      spots: []
+    };
+    const list = Array.isArray(rd.spots) ? rd.spots : [];
+    list.forEach(sid => {
+      sid = String(sid);
+      if (!sid || d.spots.includes(sid)) return;
+      const rs = rawSpots[sid];
+      if (!rs || typeof rs !== 'object') return;
+      const lat = Number(rs.lat), lng = Number(rs.lng);
+      const album = Array.isArray(rs.album) ? rs.album.filter(a => a && a.src).map(a => ({ id: String(a.id || uid('a')), src: String(a.src), caption: String(a.caption || '') })) : [];
+      spots[sid] = {
+        id: sid, dayId: d.id,
+        name: String(rs.name || '未命名地点'),
+        time: String(rs.time || ''), duration: String(rs.duration || ''), category: String(rs.category || '漫步'), cost: String(rs.cost || ''),
+        address: String(rs.address || ''),
+        lat: Number.isFinite(lat) && lat >= -85 && lat <= 85 ? lat : null,
+        lng: Number.isFinite(lng) && lng >= -180 && lng <= 180 ? lng : null,
+        cover: String(rs.cover || ''), note: String(rs.note || ''), tips: String(rs.tips || ''), album
+      };
+      d.spots.push(sid);
+    });
+    days.push(d);
+  });
+  if (!days.length) {
+    days.push({ id: uid('d'), title: '第一天', date: todayStr(), overview: '', color: DAY_COLORS[0], spots: [] });
+  }
+  let selectedSpotId = (raw.selectedSpotId && spots[raw.selectedSpotId]) ? String(raw.selectedSpotId) : null;
+  let activeDay = (raw.activeDay && days.some(d => d.id === raw.activeDay)) ? String(raw.activeDay) : 'all';
+  if (activeDay !== 'all' && selectedSpotId && spots[selectedSpotId].dayId !== activeDay) selectedSpotId = null;
+  return {
+    version: 1,
+    isDemo: !!raw.isDemo,
+    trip, days, spots,
+    selectedSpotId, activeDay,
+    baseLayer: raw.baseLayer === 'sat' ? 'sat' : 'std',
+    mobilePanel: ['itinerary', 'map', 'editor'].includes(raw.mobilePanel) ? raw.mobilePanel : 'map'
+  };
+}
+
+/* =====================================================================
+   Runtime state & persistence
+   ===================================================================== */
+let state = null;
+let map = null, markerLayer = null, routeLayer = null, stdLayer = null, satLayer = null, mapReady = false;
+let mapMode = null;                 // null | {type:'add', dayId} | {type:'relocate', spotId}
+let savedRange = null;              // { editorId, range }
+let inlineTargetEditor = null;      // editor element waiting for an inline image
+let coverTarget = 'spot';           // 'spot' | 'trip'
+let dragSpotId = null;
+let saveTimer = null;
+let db = null;
+let lastSaveAt = null;
+let editorRenderToken = 0;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) { reject(new Error('no indexedDB')); return; }
+    let req;
+    try { req = indexedDB.open(DB_NAME, 1); } catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => { const d = req.result; if (!d.objectStoreNames.contains(DB_STORE)) d.createObjectStore(DB_STORE); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('idb open failed'));
+    req.onblocked = () => reject(new Error('idb blocked'));
+  });
+}
+function idbGet(key) {
+  return new Promise((resolve, reject) => {
+    if (!db) { resolve(null); return; }
+    try {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result == null ? null : req.result);
+      req.onerror = () => reject(req.error);
+    } catch (e) { reject(e); }
+  });
+}
+function idbSet(key, val) {
+  return new Promise((resolve, reject) => {
+    if (!db) { reject(new Error('no db')); return; }
+    try {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).put(val, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('tx abort'));
+    } catch (e) { reject(e); }
+  });
+}
+async function loadPersistedState() {
+  try { db = await openDB(); } catch (e) { console.warn('IndexedDB unavailable, fallback to localStorage:', e); db = null; }
+  let raw = null;
+  if (db) { try { raw = await idbGet('state'); } catch (e) { console.warn(e); } }
+  if (!raw) {
+    try { const s = localStorage.getItem(LS_KEY); if (s) raw = JSON.parse(s); } catch (e) { /* ignore */ }
+  }
+  if (raw) { const st = normalizeState(raw); if (st) return st; }
+  return null;
+}
+function setSaveStatus(text, cls = '') {
+  const el = $('#saveStatus'), t = $('#saveText');
+  if (!el || !t) return;
+  el.classList.remove('is-saving', 'is-error');
+  if (cls) el.classList.add(cls);
+  t.textContent = text;
+}
+function markSaved() {
+  lastSaveAt = new Date();
+  const hh = pad2(lastSaveAt.getHours()), mm = pad2(lastSaveAt.getMinutes());
+  setSaveStatus(`已保存 ${hh}:${mm}`);
+}
+async function saveStateNow() {
+  if (!state) return;
+  try {
+    if (db) { await idbSet('state', state); markSaved(); }
+    else { localStorage.setItem(LS_KEY, JSON.stringify(state)); markSaved(); }
+  } catch (e) {
+    console.warn('save to IDB failed:', e);
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); markSaved(); }
+    catch (e2) { setSaveStatus('存储空间不足，请导出备份', 'is-error'); showToast('浏览器存储空间不足，请先导出 JSON 备份', 'warn', 4200); }
+  }
+}
+function saveSoon() {
+  if (!state) return;
+  setSaveStatus('保存中…', 'is-saving');
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveTimer = null; saveStateNow(); }, 420);
+}
+function saveImmediate() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  return saveStateNow();
+}
+
+/* =====================================================================
+   Part 2: model helpers + renderers (header, sidebar, filters, editor, guide)
+   ===================================================================== */
+function getVisibleDays() {
+  return state.activeDay === 'all' ? state.days : state.days.filter(d => d.id === state.activeDay);
+}
+function findSpotCtx(id) {
+  if (!id) return null;
+  for (let di = 0; di < state.days.length; di++) {
+    const day = state.days[di];
+    const idx = day.spots.indexOf(id);
+    if (idx !== -1 && state.spots[id]) return { spot: state.spots[id], day, dayIndex: di, index: idx };
+  }
+  return null;
+}
+function getVisibleSpots() {
+  const arr = [];
+  getVisibleDays().forEach(day => {
+    const di = state.days.indexOf(day);
+    day.spots.forEach((sid, i) => {
+      const s = state.spots[sid];
+      if (s) arr.push({ spot: s, day, dayIndex: di, index: i });
+    });
+  });
+  return arr;
+}
+function getStats() {
+  let spots = 0, hours = 0;
+  state.days.forEach(d => {
+    spots += d.spots.length;
+    d.spots.forEach(id => { const s = state.spots[id]; if (s) hours += parseHours(s.duration); });
+  });
+  return { days: state.days.length, spots, hours: Math.round(hours * 10) / 10 };
+}
+function spotPoint(spot) {
+  return (spot && Number.isFinite(spot.lat) && Number.isFinite(spot.lng)) ? { lat: spot.lat, lng: spot.lng } : null;
+}
+function moveSpotToDay(spotId, targetDayId, targetIndex = null) {
+  const ctx = findSpotCtx(spotId); if (!ctx) return false;
+  const targetDay = state.days.find(d => d.id === targetDayId); if (!targetDay) return false;
+  const spot = ctx.spot;
+  const oldIndex = ctx.index;
+  let insertAt = targetIndex == null ? targetDay.spots.length : targetIndex;
+  ctx.day.spots.splice(oldIndex, 1);
+  if (ctx.day.id === targetDay.id && targetIndex != null && oldIndex < insertAt) insertAt -= 1;
+  insertAt = Math.max(0, Math.min(targetDay.spots.length, insertAt));
+  targetDay.spots.splice(insertAt, 0, spotId);
+  spot.dayId = targetDay.id;
+  return true;
+}
+
+/* ---------------- header / filters / stats ---------------- */
+function renderHeader() {
+  const title = state.trip.title || '我的旅行计划';
+  const ht = $('#headerTripTitle'); if (ht) ht.textContent = title;
+  const [a, b] = tripDateRange();
+  const parts = [];
+  if (state.trip.destination) parts.push(state.trip.destination);
+  parts.push(fmtRangeShort(a, b));
+  if (state.trip.travelers) parts.push(state.trip.travelers);
+  const hm = $('#headerTripMeta'); if (hm) hm.textContent = parts.join(' · ');
+  const st = getStats();
+  const ss = $('#sidebarStats'); if (ss) ss.textContent = `${st.days} 天 · ${st.spots} 站`;
+  document.title = `${title} · 行迹旅行规划`;
+}
+function renderFilters() {
+  const allBtn = (small) => `<button type="button" class="filter-chip ${state.activeDay === 'all' ? 'on' : ''}" data-action="filter-day" data-id="all">全部</button>`;
+  const dayBtns = state.days.map((d, i) => `<button type="button" class="filter-chip ${state.activeDay === d.id ? 'on' : ''}" data-action="filter-day" data-id="${escAttr(d.id)}" title="${escAttr(d.title || ('第' + (i + 1) + '天'))}" style="--dc:${escAttr(d.color)}"><span class="fdot"></span><span>D${i + 1}</span></button>`).join('');
+  const html = allBtn() + dayBtns;
+  const sf = $('#sidebarFilter'); if (sf) sf.innerHTML = html;
+  const mf = $('#mapFilters'); if (mf) mf.innerHTML = filterChipsFull();
+}
+function filterChipsFull() {
+  // map chips show day titles when there are only a few days, richer for usability
+  return `<button type="button" class="filter-chip ${state.activeDay === 'all' ? 'on' : ''}" data-action="filter-day" data-id="all">全部行程</button>` +
+    state.days.map((d, i) => `<button type="button" class="filter-chip ${state.activeDay === d.id ? 'on' : ''}" data-action="filter-day" data-id="${escAttr(d.id)}" title="${escAttr(d.title || '')}" style="--dc:${escAttr(d.color)}"><span class="fdot"></span><span>D${i + 1}</span></button>`).join('');
+}
+
+/* ---------------- sidebar ---------------- */
+function spotCardHTML(sid, day, i) {
+  const spot = state.spots[sid]; if (!spot) return '';
+  const active = state.selectedSpotId === sid;
+  const thumb = spot.cover
+    ? `<img class="spot-thumb" src="${escAttr(spot.cover)}" alt="">`
+    : `<span class="spot-thumb spot-thumb-ph">${icon('pin')}</span>`;
+  return `<div class="spot-card ${active ? 'is-active' : ''}" data-action="select-spot" data-id="${escAttr(sid)}" data-day-id="${escAttr(day.id)}" draggable="true" tabindex="0" role="button" aria-label="编辑地点：${escAttr(spot.name || '未命名地点')}" style="--dc:${escAttr(day.color)}">
+    <span class="spot-index">${i + 1}</span>
+    ${thumb}
+    <div class="spot-main">
+      <span class="spot-name">${esc(spot.name || '未命名地点')}</span>
+      <div class="spot-meta">
+        <span class="spot-time">${esc(spot.time || '待定')}</span>
+        <span class="spot-cat">${esc(spot.category || '未分类')}</span>
+        ${spot.duration ? `<span class="spot-dur">${esc(spot.duration)}</span>` : ''}
+      </div>
+    </div>
+    <span class="drag-handle" title="拖动排序">${icon('grip')}</span>
+  </div>`;
+}
+function dayBlockHTML(day, dayIndex) {
+  const actualIndex = state.days.indexOf(day);
+  const hasOverview = !!(day.overview && day.overview.trim());
+  const cards = day.spots.map((sid, i) => spotCardHTML(sid, day, i)).join('');
+  return `<section class="day-block" data-day-id="${escAttr(day.id)}" style="--dc:${escAttr(day.color)}">
+    <div class="day-head">
+      <div class="day-badge"><span>D${actualIndex + 1}</span></div>
+      <div class="day-head-main">
+        <input class="day-title-input" type="text" data-day-field="title" data-day-id="${escAttr(day.id)}" value="${escAttr(day.title)}" placeholder="给这一天起个主题" maxlength="40" aria-label="第 ${actualIndex + 1} 天主题">
+        <div class="day-sub">
+          ${icon('calendar')}
+          <input class="day-date-input" type="date" data-day-field="date" data-day-id="${escAttr(day.id)}" value="${escAttr(day.date || '')}" aria-label="第 ${actualIndex + 1} 天日期">
+          <span class="day-count">· ${day.spots.length} 站</span>
+        </div>
+      </div>
+      <button class="icon-btn sm" type="button" data-action="edit-day" data-id="${escAttr(day.id)}" title="编辑当天概述 / 颜色 / 删除" aria-label="编辑第 ${actualIndex + 1} 天">${icon('edit')}</button>
+    </div>
+    <button class="day-note ${hasOverview ? '' : 'is-empty'}" type="button" data-action="edit-day" data-id="${escAttr(day.id)}" title="编辑当天概述">
+      <span>${hasOverview ? esc(day.overview) : '点击添加当日概述…'}</span>${icon('edit')}
+    </button>
+    <div class="day-spots" data-day-id="${escAttr(day.id)}" data-day-color="${escAttr(day.color)}">
+      ${cards}
+      <button class="add-spot-inline" type="button" data-action="add-spot-day" data-id="${escAttr(day.id)}">${icon('plus')}<span>在这一天添加地点</span></button>
+    </div>
+  </section>`;
+}
+function renderSidebar() {
+  const scroll = $('#sidebarScroll'); if (!scroll) return;
+  const top = scroll.scrollTop;
+  const visible = getVisibleDays();
+  let html = '';
+  if (state.isDemo) {
+    html += `<div class="demo-note">${icon('sparkle')}<span>这是可编辑示例，点哪里都能改成你的行程</span><button type="button" data-action="clear-demo">清空示例</button></div>`;
+  }
+  if (!visible.length) {
+    html += `<div class="empty-state">${icon('map')}<p>还没有行程，点击下方按钮添加一天。</p></div>`;
+  }
+  html += visible.map(day => dayBlockHTML(day)).join('');
+  html += `<button class="add-day-btn" type="button" data-action="add-day">${icon('plus')}<span>添加一天</span></button>`;
+  scroll.innerHTML = html;
+  scroll.scrollTop = top;
+  renderFilters();
+  const st = getStats(); const ss = $('#sidebarStats'); if (ss) ss.textContent = `${st.days} 天 · ${st.spots} 站`;
+}
+
+/* ---------------- editor ---------------- */
+function richToolbar() {
+  return `<div class="rte-toolbar" role="toolbar" aria-label="文字格式">
+    <button type="button" class="tb-btn txt" data-cmd="p" title="正文段落">正文</button>
+    <button type="button" class="tb-btn txt" data-cmd="h3" title="小标题">标题</button>
+    <span class="tb-sep"></span>
+    <button type="button" class="tb-btn" data-cmd="bold" title="加粗"><b>B</b></button>
+    <button type="button" class="tb-btn" data-cmd="italic" title="斜体"><i>I</i></button>
+    <button type="button" class="tb-btn" data-cmd="ul" title="无序列表">${icon('list')}</button>
+    <button type="button" class="tb-btn" data-cmd="quote" title="引用">${icon('quote')}</button>
+    <span class="tb-sep"></span>
+    <button type="button" class="tb-btn" data-cmd="link" title="插入链接">${icon('link')}</button>
+    <button type="button" class="tb-btn" data-cmd="image" title="插入图片">${icon('image')}</button>
+    <span class="tb-sep"></span>
+    <button type="button" class="tb-btn" data-cmd="undo" title="撤销">${icon('undo')}</button>
+    <button type="button" class="tb-btn" data-cmd="redo" title="重做">${icon('redo')}</button>
+  </div>`;
+}
+function coverBlockHTML(cover, kind) {
+  const has = !!cover;
+  return `<div class="ed-cover" data-action="cover-upload" role="button" tabindex="0" title="更换封面照片" aria-label="更换封面照片">
+    ${has ? `<img src="${escAttr(cover)}" alt="封面照片">` : `<div class="ed-cover-empty">${icon('image')}<span>添加封面照片</span><small>点击上传，或粘贴图片链接</small></div>`}
+    <div class="ed-cover-tools">
+      ${has
+        ? `<button class="cover-chip" type="button" data-action="cover-upload">${icon('image')}<span>更换封面</span></button><button class="cover-chip round dark" type="button" data-action="cover-url" title="使用图片链接">${icon('link')}</button><span class="spacer"></span><button class="cover-chip round dark" type="button" data-action="cover-remove" title="移除封面">${icon('x')}</button>`
+        : `<button class="cover-chip" type="button" data-action="cover-url">${icon('link')}<span>粘贴图片链接</span></button>`}
+    </div>
+  </div>`;
+}
+function spotEditorHTML(ctx) {
+  const { spot, day, dayIndex, index } = ctx;
+  const dayOptions = state.days.map((d, i) => `<option value="${escAttr(d.id)}" ${d.id === day.id ? 'selected' : ''}>D${i + 1} · ${esc(d.title || ('第' + (i + 1) + '天'))}</option>`).join('');
+  const album = spot.album || [];
+  const albumHTML = album.map(a => `<div class="album-item" data-action="lightbox" data-src="${escAttr(a.src)}" title="点击查看大图" role="button" tabindex="0">
+      <img src="${escAttr(a.src)}" alt="${escAttr(a.caption || '相册照片')}">
+      ${spot.cover === a.src ? `<span class="cover-tag">封面</span>` : ''}
+      <div class="album-acts">
+        <button class="alb-act" type="button" data-action="album-cover" data-id="${escAttr(a.id)}" title="设为封面" aria-label="设为封面">${icon('star')}</button>
+        <button class="alb-act" type="button" data-action="album-insert" data-id="${escAttr(a.id)}" title="插入手记" aria-label="插入手记">${icon('image')}</button>
+        <button class="alb-act danger" type="button" data-action="album-delete" data-id="${escAttr(a.id)}" title="删除照片" aria-label="删除照片">${icon('trash')}</button>
+      </div>
+    </div>`).join('');
+  return `<div class="editor-head" style="--dc:${escAttr(day.color)}">
+      <div class="ed-crumb">
+        <span class="ed-day-pill"><i></i><span>D${dayIndex + 1}</span></span>
+        <b>${esc(day.title || ('第' + (dayIndex + 1) + '天'))} · 第 ${index + 1} 站</b>
+      </div>
+      <div class="ed-head-actions">
+        <button class="icon-btn sm" type="button" data-action="focus-spot" data-id="${escAttr(spot.id)}" title="在地图上定位">${icon('pin')}</button>
+        <button class="icon-btn sm" type="button" data-action="overview" title="旅行概览">${icon('compass')}</button>
+      </div>
+    </div>
+    <div class="editor-scroll">
+      ${coverBlockHTML(spot.cover, 'spot')}
+      <div class="ed-title-row">
+        <input class="ed-name-input" type="text" data-spot-field="name" value="${escAttr(spot.name)}" placeholder="给这个地点起个名字" maxlength="60" aria-label="地点名称">
+      </div>
+      <div class="ed-section">
+        <div class="ed-sec-label"><span class="lbl">PLAN <span class="cn">行程信息</span></span></div>
+        <div class="field-grid">
+          <div class="field"><label>所属天数</label><select data-spot-field="dayId">${dayOptions}</select></div>
+          <div class="field"><label>到达时间</label><input type="text" data-spot-field="time" value="${escAttr(spot.time)}" placeholder="09:30" maxlength="16"></div>
+          <div class="field"><label>停留时长</label><input type="text" data-spot-field="duration" value="${escAttr(spot.duration)}" placeholder="2 小时" maxlength="16"></div>
+          <div class="field"><label>类型</label><input type="text" data-spot-field="category" list="catList" value="${escAttr(spot.category)}" placeholder="漫步 / 美食 / 日落" maxlength="12"></div>
+          <div class="field"><label>花费 / 门票</label><input type="text" data-spot-field="cost" value="${escAttr(spot.cost)}" placeholder="免费 / ¥50" maxlength="20"></div>
+          <div class="field span2"><label>地址 / 备注位置</label>
+            <div class="loc-row">
+              <div class="field"><input type="text" data-spot-field="address" value="${escAttr(spot.address)}" placeholder="写一个方便找路的地址" maxlength="80" aria-label="地址"></div>
+              <button class="locate-btn" type="button" data-action="relocate-spot" title="在地图上重新选点">${icon('pin')}<span>地图微调</span></button>
+            </div>
+          </div>
+        </div>
+        <datalist id="catList">${CATEGORIES.map(c => `<option value="${escAttr(c)}"></option>`).join('')}</datalist>
+      </div>
+      <div class="ed-section">
+        <div class="ed-sec-label"><span class="lbl">NOTES <span class="cn">地点手记</span></span><span class="hint">支持插入图片</span></div>
+        <div class="rte-wrap">
+          ${richToolbar()}
+          <div class="rich-editor" id="noteEditor" contenteditable="true" spellcheck="false" data-editor-kind="note" data-placeholder="写写这里为什么值得来、怎么逛、什么时刻最好看…">${sanitizeHTML(spot.note)}</div>
+        </div>
+      </div>
+      <div class="ed-section">
+        <div class="ed-sec-label">
+          <span class="lbl">GALLERY <span class="cn">地点相册</span></span>
+          <span class="album-head">
+            <button class="mini-link" type="button" data-action="album-url">${icon('link')}<span>图片链接</span></button>
+            <button class="mini-link" type="button" data-action="album-upload">${icon('plus')}<span>上传照片</span></button>
+          </span>
+        </div>
+        <div class="album-grid">
+          ${albumHTML}
+          <button class="album-add" type="button" data-action="album-upload">${icon('plus')}<span>添加照片</span></button>
+        </div>
+      </div>
+      <div class="ed-section">
+        <div class="ed-sec-label"><span class="lbl">TIPS <span class="cn">沿途备忘</span></span><span class="hint">预约 · 交通 · 避坑</span></div>
+        <div class="field"><textarea data-spot-field="tips" placeholder="预约方式、交通、开放时间、避坑提醒…" rows="3">${esc(spot.tips)}</textarea></div>
+      </div>
+      <div class="ed-footer">
+        <button class="btn btn-danger" type="button" data-action="delete-spot">${icon('trash')}<span>删除这个地点</span></button>
+        <span class="hint" style="font-size:10.5px;color:var(--muted-2)">自动保存</span>
+      </div>
+    </div>`;
+}
+function overviewEditorHTML() {
+  const t = state.trip, st = getStats();
+  const hours = st.hours ? `${st.hours}` : '0';
+  return `<div class="editor-head">
+      <div class="ed-crumb">${icon('compass')}<b>旅行概览与封面</b></div>
+      <div class="ed-head-actions">
+        <button class="btn btn-coral" type="button" style="height:30px;padding:0 12px;font-size:11.5px" data-action="preview">${icon('eye')}<span>预览攻略</span></button>
+      </div>
+    </div>
+    <div class="editor-scroll">
+      ${coverBlockHTML(t.cover, 'trip')}
+      <div class="ed-title-row">
+        <input class="ed-name-input" type="text" id="tripTitleInput" data-trip-field="title" value="${escAttr(t.title)}" placeholder="这次旅行叫什么？" maxlength="40" aria-label="旅行标题">
+        <input class="ed-sub-input" type="text" id="tripSubtitleInput" data-trip-field="subtitle" value="${escAttr(t.subtitle)}" placeholder="用一句话写下这次旅行的气质…" maxlength="70" aria-label="旅行副标题">
+      </div>
+      <div class="ed-section">
+        <div class="ed-sec-label"><span class="lbl">TRIP INFO <span class="cn">旅行信息</span></span></div>
+        <div class="field-grid">
+          <div class="field"><label>目的地</label><input type="text" data-trip-field="destination" value="${escAttr(t.destination)}" placeholder="城市 / 地区" maxlength="30"></div>
+          <div class="field"><label>同行人数</label><input type="text" data-trip-field="travelers" value="${escAttr(t.travelers)}" placeholder="2 人 / 独自出发" maxlength="20"></div>
+          <div class="field"><label>出发日期</label><input type="date" data-trip-field="startDate" value="${escAttr(t.startDate)}"></div>
+          <div class="field"><label>返回日期</label><input type="date" data-trip-field="endDate" value="${escAttr(t.endDate)}"></div>
+          <div class="field span2"><label>预算</label><input type="text" data-trip-field="budget" value="${escAttr(t.budget)}" placeholder="¥2,400 / 人均 ¥1,200" maxlength="24"></div>
+        </div>
+      </div>
+      <div class="ed-section">
+        <div class="ed-sec-label"><span class="lbl">PROLOGUE <span class="cn">写在出发前</span></span><span class="hint">支持插入图片</span></div>
+        <div class="rte-wrap">
+          ${richToolbar()}
+          <div class="rich-editor" id="introEditor" contenteditable="true" spellcheck="false" data-editor-kind="intro" data-placeholder="写写这次旅行的缘起、节奏和期待…">${sanitizeHTML(t.intro)}</div>
+        </div>
+      </div>
+      <div class="ed-section">
+        <div class="ed-stats">
+          <div class="stat-box"><b>${st.days}</b><span>行程天数</span></div>
+          <div class="stat-box"><b>${st.spots}</b><span>收藏地点</span></div>
+          <div class="stat-box"><b>${hours}</b><span>预计小时</span></div>
+        </div>
+        <div class="overview-tip">${icon('sparkle')}<span>所有内容都会自动保存。点击左侧地点写地点手记；点地图或「添加地点」可以新增站点。</span></div>
+        <div class="overview-cta">
+          <button class="btn btn-soft" type="button" data-action="help">${icon('help')}<span>使用说明</span></button>
+          <button class="btn btn-primary" type="button" data-action="preview">${icon('eye')}<span>预览完整攻略</span></button>
+        </div>
+      </div>
+    </div>`;
+}
+function renderEditor(opts = {}) {
+  const el = $('#editor'); if (!el) return;
+  const oldScroll = opts.preserveScroll ? (el.querySelector('.editor-scroll')?.scrollTop || 0) : 0;
+  if (state.selectedSpotId) {
+    const ctx = findSpotCtx(state.selectedSpotId);
+    if (ctx) el.innerHTML = spotEditorHTML(ctx);
+    else { state.selectedSpotId = null; el.innerHTML = overviewEditorHTML(); }
+  } else {
+    el.innerHTML = overviewEditorHTML();
+  }
+  if (opts.preserveScroll) {
+    const sc = el.querySelector('.editor-scroll'); if (sc) sc.scrollTop = oldScroll;
+  }
+  if (opts.focusSelector) {
+    requestAnimationFrame(() => { const f = $(opts.focusSelector, el); if (f) { f.focus(); if (f.select) f.select(); } });
+  }
+}
+
+/* =====================================================================
+   Guide preview rendering
+   ===================================================================== */
+function galleryForSpot(spot, noteHtml) {
+  const used = new Set();
+  if (spot.cover) used.add(spot.cover);
+  extractImgSrcs(noteHtml || '').forEach(s => used.add(s));
+  const out = [];
+  (spot.album || []).forEach(a => { if (a.src && !used.has(a.src)) { used.add(a.src); out.push(a); } });
+  return out;
+}
+function guideSpotHTML(ctx, j, day) {
+  const { spot } = ctx;
+  const note = sanitizeHTML(spot.note || '');
+  const hasCover = !!spot.cover;
+  const media = hasCover ? `<div class="gspot-media"><img src="${escAttr(spot.cover)}" alt="${escAttr(spot.name || '地点照片')}"></div>` : '';
+  const gallery = galleryForSpot(spot, note);
+  const metas = [];
+  if (spot.time) metas.push(`<span class="gmeta">${icon('clock')}<span>${esc(spot.time)}</span></span>`);
+  if (spot.duration) metas.push(`<span class="gmeta"><span>停留 ${esc(spot.duration)}</span></span>`);
+  if (spot.category) metas.push(`<span class="gmeta cat">${esc(spot.category)}</span>`);
+  if (spot.cost) metas.push(`<span class="gmeta"><span>${esc(spot.cost)}</span></span>`);
+  const addr = spot.address ? `<p class="gaddr">${icon('pin')}<span>${esc(spot.address)}</span></p>` : '';
+  const noteBlock = note && note.trim() ? `<div class="gnote">${note}</div>` : `<div class="gnote"><p class="gmuted">还没有写手记，回到编辑页补上这里的见闻吧。</p></div>`;
+  const tips = spot.tips && spot.tips.trim() ? `<aside class="gtips"><span class="gtips-t">沿途备忘</span><p>${esc(spot.tips).replace(/\n/g, '<br>')}</p></aside>` : '';
+  const gal = gallery.length ? `<div class="ggallery">${gallery.map(a => `<figure><img src="${escAttr(a.src)}" alt="${escAttr(a.caption || spot.name || '照片')}">${a.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
+  return `<article class="gspot ${hasCover ? 'with-media' : 'no-media'}" style="--dc:${escAttr(day.color)}">
+    ${media}
+    <div class="gspot-content">
+      <div class="gspot-kicker"><span class="gspot-idx">${String(j + 1).padStart(2, '0')}</span>${metas.join('')}</div>
+      <h3>${esc(spot.name || '未命名地点')}</h3>
+      ${addr}
+      ${noteBlock}
+      ${tips}
+      ${gal}
+    </div>
+  </article>`;
+}
+function guideDayHTML(day, dayIndex) {
+  const ctxs = day.spots.map(sid => state.spots[sid]).filter(Boolean);
+  const spotsHtml = ctxs.length
+    ? ctxs.map((spot, j) => guideSpotHTML({ spot, day, dayIndex }, j, day)).join('')
+    : `<div class="gday-empty">这一天还没有安排地点。</div>`;
+  return `<section class="gday" style="--dc:${escAttr(day.color)}">
+    <header class="gday-head">
+      <div class="gday-num"><span>D${dayIndex + 1}</span></div>
+      <div class="gday-titlebox">
+        <span class="gday-date">${esc(fmtDayDate(day.date))}</span>
+        <h2>${esc(day.title || ('第' + (dayIndex + 1) + '天'))}</h2>
+        ${day.overview && day.overview.trim() ? `<p class="gday-lead">${esc(day.overview)}</p>` : ''}
+      </div>
+    </header>
+    <div class="gday-spots">${spotsHtml}</div>
+  </section>`;
+}
+function buildGuideHTML() {
+  const t = state.trip, st = getStats();
+  const [a, b] = tripDateRange();
+  const year = (parseDate(a) || new Date()).getFullYear();
+  const cover = t.cover ? `<img class="hero-img" src="${escAttr(t.cover)}" alt="旅行封面">` : `<div class="guide-hero-empty"></div>`;
+  const chips = [];
+  if (t.destination) chips.push(`<span class="gchip">${icon('pin')}<span>${esc(t.destination)}</span></span>`);
+  chips.push(`<span class="gchip">${icon('calendar')}<span>${esc(fmtRangeSmart(a, b))}</span></span>`);
+  if (t.travelers) chips.push(`<span class="gchip">${icon('users')}<span>${esc(t.travelers)}</span></span>`);
+  if (t.budget) chips.push(`<span class="gchip">${icon('wallet')}<span>${esc(t.budget)}</span></span>`);
+  chips.push(`<span class="gchip">${icon('pin')}<span>${st.days} 天 · ${st.spots} 站${st.hours ? ` · 约 ${st.hours} 小时` : ''}</span></span>`);
+  const intro = sanitizeHTML(t.intro || '');
+  const hasIntro = intro && intro.replace(/<[^>]+>/g, '').trim().length > 0 || /<img/i.test(intro || '');
+  const introHtml = (hasIntro || st.spots === 0) ? `<section class="gintro">
+      <div class="g-side-label">PROLOGUE<b>写在出发前</b></div>
+      <div class="gintro-text">${hasIntro ? intro : `<p class="gmuted">还没有写前言。回到编辑页，点右上角的「旅行概览」，写下这次旅行的缘起与期待。</p>`}</div>
+    </section>` : '';
+  const tocHtml = `<section class="gtoc">
+      <div class="gtoc-head"><h2>行程一览</h2><span>${st.days} 天 ${st.spots} 站 · 点开地图，按天出发</span></div>
+      <div class="gtoc-grid">
+        ${state.days.map((d, i) => `<div class="gtoc-card" style="--dc:${escAttr(d.color)}">
+          <div class="gtoc-top"><span class="gtoc-day">D${i + 1}</span><span class="gtoc-date">${esc(fmtDayDate(d.date))}</span></div>
+          <h3>${esc(d.title || ('第' + (i + 1) + '天'))}</h3>
+          <div class="gtoc-list">${d.spots.map(sid => state.spots[sid]).filter(Boolean).map(s => esc(s.name || '未命名地点')).join(' · ') || '还没有安排地点'}</div>
+        </div>`).join('')}
+      </div>
+    </section>`;
+  const daysHtml = state.days.map((d, i) => guideDayHTML(d, i)).join('');
+  return `<header class="guide-hero">
+    ${cover}
+    <div class="guide-hero-content">
+      <div class="guide-kicker">TRAVEL JOURNAL · ${year}</div>
+      <h1>${esc(t.title || '我的旅行计划')}</h1>
+      ${t.subtitle && t.subtitle.trim() ? `<p class="gsub">${esc(t.subtitle)}</p>` : ''}
+      <div class="gchips">${chips.join('')}</div>
+    </div>
+  </header>
+    <div class="guide-body">
+      ${introHtml}
+      ${tocHtml}
+      ${daysHtml}
+    </div>
+    <footer class="guide-footer">
+      <div class="gf-mark">迹</div>
+      <p>把旅程画在地图上，把故事写进攻略里。</p>
+      <small>行迹 · 生成于 ${new Date().toLocaleDateString('zh-CN')}</small>
+    </footer>`;
+}
+function renderGuide() {
+  const doc = $('#guideDoc'); if (!doc) return;
+  doc.innerHTML = buildGuideHTML();
+}
+function openGuide() {
+  renderGuide();
+  if (location.hash !== '#/guide') location.hash = '#/guide'; else applyRoute();
+}
+function downloadGuideHTML() {
+  renderGuide();
+  const title = state.trip.title || '我的旅行攻略';
+  const css = document.getElementById('appStyles')?.textContent || '';
+  const fontLink = 'https://fastly.jsdelivr.net/npm/@fontsource-variable/noto-serif-sc@5.2.8/index.css';
+  const fontLink2 = 'https://fastly.jsdelivr.net/npm/@fontsource-variable/noto-sans-sc@5.2.8/index.css';
+  const fontLink3 = 'https://fastly.jsdelivr.net/npm/@fontsource/dm-serif-display@5.2.8/400.css';
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)} · 旅行攻略</title>
+<link rel="stylesheet" href="${fontLink}">
+<link rel="stylesheet" href="${fontLink2}">
+<link rel="stylesheet" href="${fontLink3}">
+<style>${css}</style></head>
+<body class="export-guide"><div class="guide-view"><article class="guide-doc">${document.getElementById('guideDoc').innerHTML}</article></div></body></html>`;
+  downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `行迹攻略-${safeFilename(title)}.html`);
+  showToast('已下载独立攻略网页，可离线打开或打印为 PDF');
+}
+
+/* =====================================================================
+   Part 3: map, editor events, uploads, drag & drop, modals, actions, init
+   ===================================================================== */
+const markerById = new Map();
+let mapNeedsFit = false;
+let modalOnClose = null;
+let confirmAction = null;
+let mobileBP = 1020;
+
+/* ---------------- map ---------------- */
+function mapPadding() {
+  const mobile = window.innerWidth <= mobileBP;
+  return mobile ? { tl: [24, 66], br: [24, 74] } : { tl: [76, 84], br: [56, 78] };
+}
+function initMap() {
+  if (!window.L) {
+    const fb = $('#mapFallback'); if (fb) fb.classList.add('show');
+    return;
+  }
+  try {
+    map = L.map('map', {
+      zoomControl: false, attributionControl: false, minZoom: 4, maxZoom: 18,
+      zoomSnap: 0.5, wheelPxPerZoomLevel: 110
+    }).setView([34.5, 108.5], 5);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    map.createPane('routePane');
+    map.getPane('routePane').style.zIndex = 420;
+    map.getPane('routePane').style.pointerEvents = 'none';
+    stdLayer = L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+      subdomains: ['1', '2', '3', '4'], maxZoom: 18, minZoom: 3
+    });
+    satLayer = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {
+      subdomains: ['1', '2', '3', '4'], maxZoom: 18, minZoom: 3
+    });
+    markerLayer = L.layerGroup().addTo(map);
+    routeLayer = L.layerGroup().addTo(map);
+    map.on('click', onMapClick);
+    mapReady = true;
+  } catch (e) {
+    console.warn('map init failed', e);
+    const fb = $('#mapFallback'); if (fb) fb.classList.add('show');
+    mapReady = false;
+  }
+}
+function applyBasemap() {
+  const mode = state.baseLayer === 'sat' ? 'sat' : 'std';
+  $$('.basemap-switch button').forEach(b => b.classList.toggle('on', b.dataset.base === mode));
+  const panel = $('#mapPanel'); if (panel) panel.classList.toggle('is-sat', mode === 'sat');
+  if (!mapReady || !map) return;
+  if (stdLayer) map.removeLayer(stdLayer);
+  if (satLayer) map.removeLayer(satLayer);
+  (mode === 'sat' ? satLayer : stdLayer).addTo(map);
+}
+function fitToVisible() {
+  if (!mapReady || !map) return;
+  const pts = getVisibleSpots().map(v => spotPoint(v.spot)).filter(Boolean);
+  if (!pts.length) {
+    map.setView([34.5, 108.5], window.innerWidth <= mobileBP ? 4 : 5, { animate: true });
+    return;
+  }
+  if (pts.length === 1) {
+    map.setView([pts[0].lat, pts[0].lng], 14, { animate: true });
+    return;
+  }
+  const bounds = L.latLngBounds(pts.map(p => [p.lat, p.lng]));
+  const pad = mapPadding();
+  map.fitBounds(bounds, { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: 13, animate: true });
+}
+function flyToSpot(spot) {
+  if (!mapReady || !map) return;
+  const pt = spotPoint(spot); if (!pt) return;
+  const z = Math.min(16, Math.max(map.getZoom(), 14));
+  map.flyTo([pt.lat, pt.lng], z, { duration: 0.6 });
+}
+function markerIcon(color, number, active) {
+  return L.divIcon({
+    className: 'xj-marker-wrap',
+    html: `<div class="xj-marker ${active ? 'is-active' : ''}" style="--c:${escAttr(color)}"><div class="pin"><span>${number}</span></div></div>`,
+    iconSize: [38, 46], iconAnchor: [19, 44], popupAnchor: [0, -38], tooltipAnchor: [0, -42]
+  });
+}
+function popupHTML(spot, day, dayIndex, index) {
+  const cover = spot.cover ? `<div class="xj-pop-cover"><img src="${escAttr(spot.cover)}" alt=""></div>` : '';
+  const metas = [];
+  if (spot.time) metas.push(`<span>${esc(spot.time)}</span>`);
+  if (spot.duration) metas.push(`<span>停留 ${esc(spot.duration)}</span>`);
+  if (spot.category) metas.push(`<span>${esc(spot.category)}</span>`);
+  const addr = spot.address ? `<p class="xj-pop-addr">${esc(spot.address)}</p>` : '';
+  return `<div class="xj-pop" style="--c:${escAttr(day.color)}">
+    ${cover}
+    <div class="xj-pop-body">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:10.5px;font-weight:600;color:var(--c)">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--c);display:inline-block"></span>
+        <span>D${dayIndex + 1} · 第 ${index + 1} 站</span>
+      </div>
+      <div class="xj-pop-title">${esc(spot.name || '未命名地点')}</div>
+      <div class="xj-pop-meta">${metas.join('')}</div>
+      ${addr}
+      <div class="xj-pop-actions">
+        <button class="xj-pop-btn" type="button" data-action="popup-edit" data-id="${escAttr(spot.id)}">${icon('edit')}<span>写手记</span></button>
+        <button class="xj-pop-btn ghost" type="button" data-action="popup-delete" data-id="${escAttr(spot.id)}" title="删除地点" aria-label="删除地点">${icon('trash')}</button>
+      </div>
+    </div>
+  </div>`;
+}
+function updateMapInsight() {
+  const el = $('#mapInsight'); if (!el) return;
+  const vis = getVisibleSpots().filter(v => spotPoint(v.spot));
+  if (!vis.length) {
+    el.innerHTML = `<span class="mi-kicker">ROUTE OVERVIEW</span>
+      <div class="mi-main"><span class="mi-num">0</span><span class="mi-desc">还没有地点</span></div>
+      <div class="mi-legend"><span class="mi-leg">点下方按钮，在地图上选点</span></div>`;
+    return;
+  }
+  const hours = Math.round(vis.reduce((sum, v) => sum + parseHours(v.spot.duration), 0) * 10) / 10;
+  const daysShown = [];
+  vis.forEach(v => { if (!daysShown.some(d => d.id === v.day.id)) daysShown.push(v.day); });
+  const legend = daysShown.map(d => { const i = state.days.indexOf(d); return `<span class="mi-leg" style="--dc:${escAttr(d.color)}"><i></i><span>D${i + 1} · ${d.spots.length} 站</span></span>`; }).join('');
+  el.innerHTML = `<span class="mi-kicker">ROUTE OVERVIEW</span>
+    <div class="mi-main"><span class="mi-num">${vis.length}</span><span class="mi-desc">站 · 约 ${hours || 0} 小时</span></div>
+    <div class="mi-legend">${legend}</div>`;
+}
+function updateMapLayers(opts = {}) {
+  updateMapInsight();
+  if (!mapReady || !map || !markerLayer) return;
+  markerLayer.clearLayers();
+  routeLayer.clearLayers();
+  markerById.clear();
+  const vis = getVisibleSpots().filter(v => spotPoint(v.spot));
+  const dayGroups = new Map();
+  vis.forEach(v => {
+    const { spot, day, dayIndex, index } = v;
+    const pt = spotPoint(spot);
+    const active = state.selectedSpotId === spot.id;
+    const marker = L.marker([pt.lat, pt.lng], {
+      icon: markerIcon(day.color, index + 1, active),
+      riseOnHover: true,
+      zIndexOffset: active ? 600 : 0
+    });
+    marker.bindPopup(popupHTML(spot, day, dayIndex, index), {
+      closeButton: true, autoClose: true, autoPan: true, autoFocus: false,
+      maxWidth: 260, minWidth: 236, offset: [0, -36], className: 'xj-popup'
+    });
+    marker.bindTooltip(esc(spot.name || '未命名地点'), { direction: 'top', offset: [0, -44], className: 'xj-tip', opacity: 0.96 });
+    marker.on('click', () => selectSpot(spot.id, { fromMap: true }));
+    marker.on('popupopen', ev => {
+      const el = ev.popup && ev.popup.getElement ? ev.popup.getElement() : null;
+      if (!el) return;
+      el.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', evt => {
+          evt.preventDefault(); evt.stopPropagation();
+          handleAction(btn.dataset.action, btn, evt);
+        });
+      });
+    });
+    marker.addTo(markerLayer);
+    markerById.set(spot.id, marker);
+    if (!dayGroups.has(day.id)) dayGroups.set(day.id, { day, pts: [] });
+    dayGroups.get(day.id).pts.push([pt.lat, pt.lng]);
+  });
+  dayGroups.forEach(({ day, pts }) => {
+    if (pts.length > 1) {
+      L.polyline(pts, { pane: 'routePane', color: '#FFFFFF', weight: 7.5, opacity: 0.72, lineJoin: 'round', lineCap: 'round', interactive: false }).addTo(routeLayer);
+      L.polyline(pts, { pane: 'routePane', color: day.color, weight: 3.4, opacity: 0.93, lineJoin: 'round', lineCap: 'round', interactive: false }).addTo(routeLayer);
+    }
+  });
+  if (opts.openPopup && state.selectedSpotId && markerById.has(state.selectedSpotId)) {
+    const m = markerById.get(state.selectedSpotId);
+    setTimeout(() => { try { if (markerById.get(state.selectedSpotId) === m) m.openPopup(); } catch (e) { /* ignore */ } }, 80);
+  }
+  if (opts.fit) fitToVisible();
+}
+function syncMarkerHighlight() {
+  markerById.forEach((marker, id) => {
+    const el = marker.getElement && marker.getElement();
+    const inner = el ? el.querySelector('.xj-marker') : null;
+    if (inner) inner.classList.toggle('is-active', id === state.selectedSpotId);
+  });
+}
+
+/* ---------------- selection / filters / panels ---------------- */
+function selectSpot(id, opts = {}) {
+  const ctx = findSpotCtx(id); if (!ctx) return;
+  state.selectedSpotId = id;
+  if (opts.fromMap) {
+    syncMarkerHighlight();
+  } else {
+    updateMapLayers({ openPopup: !opts.noPopup });
+    flyToSpot(ctx.spot);
+  }
+  renderSidebar();
+  renderEditor({ preserveScroll: !!opts.preserveScroll });
+  if (opts.openEditorMobile || (opts.fromList && window.innerWidth <= mobileBP)) setMobilePanel('editor');
+  if (opts.fromList) saveSoon();
+}
+function setDayFilter(dayId) {
+  if (dayId !== 'all' && !state.days.some(d => d.id === dayId)) dayId = 'all';
+  state.activeDay = dayId;
+  if (dayId !== 'all' && state.selectedSpotId) {
+    const c = findSpotCtx(state.selectedSpotId);
+    if (!c || c.day.id !== dayId) state.selectedSpotId = null;
+  }
+  renderSidebar();
+  renderEditor();
+  updateMapLayers({ fit: true, openPopup: false });
+  saveSoon();
+}
+function setMobilePanel(panel) {
+  if (!['itinerary', 'map', 'editor'].includes(panel)) panel = 'map';
+  state.mobilePanel = panel;
+  applyMobilePanelUI();
+  if (panel === 'map' && mapReady) {
+    setTimeout(() => {
+      try {
+        map.invalidateSize();
+        if (mapNeedsFit) { fitToVisible(); mapNeedsFit = false; }
+      } catch (e) { /* ignore */ }
+    }, 90);
+  }
+}
+function applyMobilePanelUI() {
+  const ws = $('#workspace'); if (ws) ws.dataset.mobilePanel = state.mobilePanel || 'map';
+  $$('.m-tab').forEach(b => b.classList.toggle('on', b.dataset.mpanel === state.mobilePanel));
+}
+
+/* ---------------- map picking modes ---------------- */
+function setMapMode(mode) {
+  mapMode = mode;
+  document.body.classList.toggle('picking', !!mode);
+  const mapEl = $('#map'); if (mapEl) mapEl.classList.toggle('picking', !!mode);
+  const bt = $('#pickBannerText');
+  if (mode && mode.type === 'add') {
+    const day = state.days.find(d => d.id === mode.dayId);
+    const di = day ? state.days.indexOf(day) + 1 : 1;
+    if (bt) bt.textContent = `在地图上点击位置 · 添加到 D${di}`;
+  } else if (mode && mode.type === 'relocate') {
+    const s = state.spots[mode.spotId];
+    if (bt) bt.textContent = `在地图上点击新位置 · 为「${s ? (s.name || '地点') : '地点'}」重新定位`;
+  }
+  if (mode && mapReady && map) { try { map.closePopup(); } catch (e) { /* ignore */ } }
+}
+function exitMapMode() {
+  if (!mapMode && !document.body.classList.contains('picking')) return;
+  mapMode = null;
+  document.body.classList.remove('picking');
+  const mapEl = $('#map'); if (mapEl) mapEl.classList.remove('picking');
+}
+function startAddForCurrent() {
+  if (!state.days.length) { state.days.push({ id: uid('d'), title: '第一天', date: todayStr(), overview: '', color: DAY_COLORS[0], spots: [] }); }
+  let dayId = state.activeDay !== 'all' ? state.activeDay : null;
+  if (!dayId && state.selectedSpotId) { const c = findSpotCtx(state.selectedSpotId); if (c) dayId = c.day.id; }
+  if (!dayId) dayId = state.days[state.days.length - 1].id;
+  startAddAtDay(dayId, false);
+}
+function startAddAtDay(dayId, focusDayFilter = true) {
+  const day = state.days.find(d => d.id === dayId) || state.days[0]; if (!day) return;
+  if (focusDayFilter && state.activeDay !== day.id) {
+    state.activeDay = day.id;
+    if (state.selectedSpotId) { const c = findSpotCtx(state.selectedSpotId); if (!c || c.day.id !== day.id) state.selectedSpotId = null; }
+    renderSidebar(); renderEditor(); updateMapLayers({ fit: true });
+  }
+  setMapMode({ type: 'add', dayId: day.id });
+  setMobilePanel('map');
+  if (mapReady) { setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 80); }
+}
+function startRelocate(spotId) {
+  const ctx = findSpotCtx(spotId); if (!ctx) return;
+  if (!spotPoint(ctx.spot)) { showToast('这个地点还没有坐标，请用「地图微调」重新选点', 'warn'); }
+  setMapMode({ type: 'relocate', spotId });
+  setMobilePanel('map');
+  if (mapReady && map) {
+    setTimeout(() => {
+      try { map.invalidateSize(); } catch (e) {}
+      flyToSpot(ctx.spot);
+    }, 100);
+  }
+}
+function onMapClick(e) {
+  if (!mapMode) return;
+  if (mapMode.type === 'add') {
+    openAddSpotModal(e.latlng, mapMode.dayId);
+  } else if (mapMode.type === 'relocate') {
+    const spot = state.spots[mapMode.spotId];
+    if (!spot) { exitMapMode(); return; }
+    spot.lat = +e.latlng.lat.toFixed(6); spot.lng = +e.latlng.lng.toFixed(6);
+    exitMapMode();
+    saveSoon();
+    renderSidebar();
+    updateMapLayers({ openPopup: true });
+    flyToSpot(spot);
+    showToast('地点位置已更新');
+  }
+}
+
+/* ---------------- editor events ---------------- */
+function getActiveEditorFromRange() {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return null;
+  const r = sel.getRangeAt(0);
+  let n = r.commonAncestorContainer;
+  if (n && n.nodeType === 3) n = n.parentElement;
+  return n && n.closest ? n.closest('.rich-editor') : null;
+}
+function rememberSelection(ed) {
+  try {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const r = sel.getRangeAt(0);
+    if (ed && ed.contains(r.commonAncestorContainer)) savedRange = { editorId: ed.id, range: r.cloneRange() };
+  } catch (e) { /* ignore */ }
+}
+function restoreEditorSelection(ed) {
+  ed.focus({ preventScroll: true });
+  const sel = window.getSelection();
+  if (savedRange && savedRange.editorId === ed.id && document.body.contains(ed)) {
+    try {
+      if (ed.contains(savedRange.range.commonAncestorContainer)) {
+        sel.removeAllRanges(); sel.addRange(savedRange.range);
+        return;
+      }
+    } catch (e) { /* ignore */ }
+  }
+  const r = document.createRange();
+  r.selectNodeContents(ed); r.collapse(false);
+  sel.removeAllRanges(); sel.addRange(r);
+}
+function syncEditorFromDom(ed) {
+  if (!ed) return;
+  if (ed.id === 'noteEditor') {
+    const ctx = findSpotCtx(state.selectedSpotId);
+    if (ctx) ctx.spot.note = ed.innerHTML;
+  } else if (ed.id === 'introEditor') {
+    state.trip.intro = ed.innerHTML;
+  }
+  saveSoon();
+}
+function currentBlockTag(ed) {
+  try {
+    const v = document.queryCommandValue('formatBlock');
+    return String(v || '').toLowerCase();
+  } catch (e) { return ''; }
+}
+function handleToolbarClick(btn) {
+  const wrap = btn.closest('.rte-wrap'); const ed = wrap ? wrap.querySelector('.rich-editor') : null;
+  if (!ed) return;
+  const cmd = btn.dataset.cmd;
+  if (cmd === 'image') {
+    rememberSelection(ed);
+    inlineTargetEditor = ed;
+    const inp = $('#inlineImgInput'); inp.value = ''; inp.click();
+    return;
+  }
+  restoreEditorSelection(ed);
+  if (cmd === 'link') {
+    const url = window.prompt('输入链接地址（以 https:// 开头）', 'https://');
+    if (!url) return;
+    const clean = url.trim();
+    if (!/^https?:\/\//i.test(clean)) { showToast('链接需要以 http:// 或 https:// 开头', 'warn'); return; }
+    restoreEditorSelection(ed);
+    document.execCommand('createLink', false, clean);
+    rememberSelection(ed); syncEditorFromDom(ed);
+    return;
+  }
+  if (cmd === 'p') { document.execCommand('formatBlock', false, 'p'); }
+  else if (cmd === 'h3') { document.execCommand('formatBlock', false, currentBlockTag(ed) === 'h3' ? 'p' : 'h3'); }
+  else if (cmd === 'quote') { document.execCommand('formatBlock', false, currentBlockTag(ed) === 'blockquote' ? 'p' : 'blockquote'); }
+  else if (cmd === 'ul') { document.execCommand('insertUnorderedList', false, null); }
+  else if (cmd === 'bold' || cmd === 'italic' || cmd === 'undo' || cmd === 'redo') { document.execCommand(cmd, false, null); }
+  rememberSelection(ed);
+  syncEditorFromDom(ed);
+}
+function topLevelBlock(ed, node) {
+  let n = node && node.nodeType === 3 ? node.parentElement : node;
+  while (n && n !== ed && n.parentElement && n.parentElement !== ed) n = n.parentElement;
+  return (n && n.parentElement === ed) ? n : null;
+}
+function insertImageIntoEditor(ed, src, caption = '点击输入图片说明') {
+  if (!ed) return;
+  restoreEditorSelection(ed);
+  const sel = window.getSelection();
+  let range = null;
+  if (sel && sel.rangeCount) {
+    const r = sel.getRangeAt(0);
+    if (ed.contains(r.commonAncestorContainer)) range = r;
+  }
+  if (!range) { range = document.createRange(); range.selectNodeContents(ed); range.collapse(false); }
+  const anchorBlock = topLevelBlock(ed, range.startContainer);
+  const fig = document.createElement('figure'); fig.className = 'inline-fig';
+  const img = document.createElement('img'); img.src = src; img.alt = '手记图片';
+  const cap = document.createElement('figcaption'); cap.textContent = caption;
+  fig.append(img, cap);
+  const p = document.createElement('p'); p.innerHTML = '<br>';
+  if (anchorBlock) { anchorBlock.after(fig); fig.after(p); }
+  else { ed.append(fig); ed.append(p); }
+  try {
+    const nr = document.createRange();
+    nr.selectNodeContents(cap);
+    sel.removeAllRanges(); sel.addRange(nr);
+    savedRange = { editorId: ed.id, range: nr.cloneRange() };
+  } catch (e) { /* ignore */ }
+  ed.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function onEditorInput(e) {
+  const t = e.target;
+  if (!t) return;
+  if (t.classList && t.classList.contains('rich-editor')) { syncEditorFromDom(t); return; }
+  if (t.dataset && t.dataset.spotField) {
+    const ctx = findSpotCtx(state.selectedSpotId); if (!ctx) return;
+    const f = t.dataset.spotField;
+    if (['name', 'time', 'duration', 'category', 'cost', 'address', 'tips'].includes(f)) {
+      ctx.spot[f] = t.value;
+      if (f !== 'tips' && f !== 'address') {
+        renderSidebar();
+        updateMapLayers({ openPopup: false });
+      }
+      saveSoon();
+    }
+    return;
+  }
+  if (t.dataset && t.dataset.tripField) {
+    const f = t.dataset.tripField;
+    if (['title', 'subtitle', 'destination', 'startDate', 'endDate', 'travelers', 'budget'].includes(f)) {
+      state.trip[f] = t.value;
+      renderHeader();
+      if (f === 'startDate' || f === 'endDate') renderFilters();
+      saveSoon();
+    }
+  }
+}
+function syncDayTitleInEditor(dayId) {
+  if (!state.selectedSpotId) return;
+  const ctx = findSpotCtx(state.selectedSpotId);
+  if (ctx && ctx.day.id === dayId) {
+    const b = $('#editor .ed-crumb b');
+    if (b) b.textContent = `${ctx.day.title || ('第' + (ctx.dayIndex + 1) + '天')} · 第 ${ctx.index + 1} 站`;
+  }
+}
+function onEditorChange(e) {
+  const t = e.target;
+  if (!t) return;
+  if (t.dataset && t.dataset.spotField === 'dayId') {
+    const ctx = findSpotCtx(state.selectedSpotId); if (!ctx) return;
+    const targetDayId = t.value; if (targetDayId === ctx.day.id) return;
+    const ok = moveSpotToDay(ctx.spot.id, targetDayId, null); if (!ok) return;
+    state.activeDay = 'all';
+    state.selectedSpotId = ctx.spot.id;
+    renderSidebar();
+    updateMapLayers({ openPopup: true });
+    renderEditor({ preserveScroll: true });
+    flyToSpot(ctx.spot);
+    saveSoon();
+    showToast('已移动到新的一天');
+  }
+}
+
+/* ---------------- uploads ---------------- */
+async function handleCoverFile(file) {
+  if (!file) return;
+  try {
+    const data = await compressImage(file, 1600, 0.84);
+    if (coverTarget === 'trip') { state.trip.cover = data; }
+    else {
+      const ctx = findSpotCtx(state.selectedSpotId);
+      if (!ctx) { showToast('没有选中的地点', 'warn'); return; }
+      ctx.spot.cover = data;
+    }
+    saveSoon();
+    renderSidebar();
+    updateMapLayers({ openPopup: false });
+    renderEditor({ preserveScroll: true });
+    renderHeader();
+    showToast('封面照片已更新');
+  } catch (err) { showToast(err.message || '图片处理失败，请换一张 JPG / PNG 试试', 'warn'); }
+}
+async function handleAlbumFiles(files) {
+  const ctx = findSpotCtx(state.selectedSpotId); if (!ctx) return;
+  const list = Array.from(files || []); if (!list.length) return;
+  let added = 0;
+  for (const f of list) {
+    if (ctx.spot.album.length >= 15) { showToast('每个地点最多保存 15 张相册照片', 'warn'); break; }
+    try {
+      const data = await compressImage(f, 1500, 0.82);
+      ctx.spot.album.push({ id: uid('a'), src: data, caption: '' });
+      added++;
+    } catch (err) { showToast((f.name ? `「${f.name}」` : '某张图片') + '无法读取，请转成 JPG / PNG', 'warn'); }
+  }
+  if (added) {
+    saveSoon();
+    renderEditor({ preserveScroll: true });
+    showToast(`已添加 ${added} 张照片`);
+  }
+}
+async function handleInlineFile(file) {
+  if (!file) return;
+  const ed = (inlineTargetEditor && document.body.contains(inlineTargetEditor)) ? inlineTargetEditor : null;
+  if (!ed) { showToast('请先点一下要插入图片的手记区域', 'warn'); return; }
+  try {
+    showToast('正在处理图片…', 'ok', 1000);
+    const data = await compressImage(file, 1400, 0.82);
+    insertImageIntoEditor(ed, data, '点击输入图片说明');
+    showToast('图片已插入手记，可继续修改图片说明');
+  } catch (err) { showToast(err.message || '图片处理失败，请换一张 JPG / PNG 试试', 'warn'); }
+}
+function setCoverFromUrl(url) {
+  const clean = String(url || '').trim();
+  if (!/^https?:\/\//i.test(clean)) { showToast('请输入以 http:// 或 https:// 开头的图片链接', 'warn'); return false; }
+  if (coverTarget === 'trip') state.trip.cover = clean;
+  else { const ctx = findSpotCtx(state.selectedSpotId); if (!ctx) return false; ctx.spot.cover = clean; }
+  saveSoon(); renderSidebar(); updateMapLayers({ openPopup: false }); renderEditor({ preserveScroll: true }); renderHeader();
+  return true;
+}
+
+/* ---------------- sidebar events (day inputs, drag & drop) ---------------- */
+function onSidebarInput(e) {
+  const t = e.target; if (!t || !t.dataset) return;
+  const dayId = t.dataset.dayId; if (!dayId) return;
+  const day = state.days.find(d => d.id === dayId); if (!day) return;
+  if (t.dataset.dayField === 'title') {
+    day.title = t.value;
+    syncDayTitleInEditor(dayId);
+    saveSoon();
+  } else if (t.dataset.dayField === 'date') {
+    day.date = t.value;
+    saveSoon();
+  }
+}
+function clearDragClasses() {
+  $$('.day-spots.drag-over').forEach(el => el.classList.remove('drag-over'));
+  $$('.spot-card.drag-above,.spot-card.drag-below').forEach(el => el.classList.remove('drag-above', 'drag-below'));
+}
+function onDragStart(e) {
+  const card = e.target.closest ? e.target.closest('.spot-card') : null;
+  if (!card) return;
+  dragSpotId = card.dataset.id;
+  card.classList.add('is-dragging');
+  try {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragSpotId);
+  } catch (err) { /* ignore */ }
+}
+function onDragOver(e) {
+  if (!dragSpotId) return;
+  const zone = e.target.closest ? e.target.closest('.day-spots') : null;
+  if (!zone) return;
+  e.preventDefault();
+  try { e.dataTransfer.dropEffect = 'move'; } catch (err) { /* ignore */ }
+  $$('.day-spots.drag-over').forEach(el => { if (el !== zone) el.classList.remove('drag-over'); });
+  zone.classList.add('drag-over');
+  $$('.spot-card.drag-above,.spot-card.drag-below').forEach(el => el.classList.remove('drag-above', 'drag-below'));
+  const card = e.target.closest('.spot-card');
+  if (card && card.dataset.id !== dragSpotId) {
+    const rect = card.getBoundingClientRect();
+    card.classList.add(e.clientY < rect.top + rect.height / 2 ? 'drag-above' : 'drag-below');
+  }
+}
+function onDrop(e) {
+  if (!dragSpotId) return;
+  const zone = e.target.closest ? e.target.closest('.day-spots') : null;
+  if (!zone) return;
+  e.preventDefault();
+  const dayId = zone.dataset.dayId;
+  const draggedId = dragSpotId;
+  const targetCard = e.target.closest('.spot-card');
+  let targetIndex = null;
+  if (targetCard && targetCard.dataset.id !== draggedId) {
+    const day = state.days.find(d => d.id === dayId);
+    if (day) {
+      const idx = day.spots.indexOf(targetCard.dataset.id);
+      if (idx !== -1) {
+        const rect = targetCard.getBoundingClientRect();
+        targetIndex = e.clientY < rect.top + rect.height / 2 ? idx : idx + 1;
+      }
+    }
+  }
+  dragSpotId = null;
+  clearDragClasses();
+  $$('.spot-card.is-dragging').forEach(el => el.classList.remove('is-dragging'));
+  const ok = moveSpotToDay(draggedId, dayId, targetIndex);
+  if (!ok) return;
+  if (!state.activeDay || state.activeDay !== 'all') {
+    const ctx = findSpotCtx(draggedId);
+    if (ctx && state.activeDay !== 'all' && ctx.day.id !== state.activeDay) state.activeDay = 'all';
+  }
+  state.selectedSpotId = draggedId;
+  renderSidebar();
+  updateMapLayers({ openPopup: true });
+  renderEditor({ preserveScroll: true });
+  saveSoon();
+  showToast('行程顺序已更新');
+}
+function onDragEnd() {
+  dragSpotId = null;
+  clearDragClasses();
+  $$('.spot-card.is-dragging').forEach(el => el.classList.remove('is-dragging'));
+}
+
+/* ---------------- modal helpers ---------------- */
+function closeModal() {
+  modalOnClose = null; confirmAction = null;
+  const root = $('#modalRoot'); if (root) root.innerHTML = '';
+}
+function closeModalWithCallback() {
+  const cb = modalOnClose; modalOnClose = null; confirmAction = null;
+  const root = $('#modalRoot'); if (root) root.innerHTML = '';
+  if (cb) { try { cb(); } catch (e) { console.warn(e); } }
+}
+function openModal(html, opts = {}) {
+  const root = $('#modalRoot');
+  root.innerHTML = `<div class="modal-backdrop" data-modal-backdrop><div class="modal ${opts.wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  modalOnClose = opts.onClose || null;
+  confirmAction = null;
+  const focusEl = root.querySelector('[autofocus]') || root.querySelector('.modal-body input:not([type=hidden])') || root.querySelector('.modal-body textarea') || root.querySelector('.modal-foot .btn-soft') || root.querySelector('.modal-close');
+  if (focusEl) setTimeout(() => { try { focusEl.focus(); if (focusEl.select) focusEl.select(); } catch (e) {} }, 40);
+}
+function openConfirm({ title = '确认操作', message = '', confirmText = '确认删除', danger = true, onConfirm = null }) {
+  openModal(`<div class="modal-head">
+      <div class="mh-text"><h3>${esc(title)}</h3></div>
+      <button class="modal-close" type="button" data-modal-close aria-label="关闭">${icon('x')}</button>
+    </div>
+    <div class="modal-body"><p class="confirm-msg">${esc(message)}</p></div>
+    <div class="modal-foot">
+      <button class="btn btn-soft" type="button" data-modal-close>取消</button>
+      <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" type="button" id="confirmOkBtn">${esc(confirmText)}</button>
+    </div>`);
+  confirmAction = onConfirm;
+}
+function openHelpModal() {
+  openModal(`<div class="modal-head">
+      <div class="mh-text"><h3>把行程，写成自己的旅行攻略</h3><p>从地图选点，到攻略成稿，只需要四步。</p></div>
+      <button class="modal-close" type="button" data-modal-close aria-label="关闭">${icon('x')}</button>
+    </div>
+    <div class="modal-body">
+      <div class="help-steps">
+        <div class="help-step"><b><i>1</i><span>改标题与概览</span></b><p>点顶部旅行标题或左侧指南针，修改标题、目的地、日期、预算和前言。</p></div>
+        <div class="help-step"><b><i>2</i><span>地图选点</span></b><p>点「添加地点」或地图下方按钮，在地图上点一下位置，再填名字即可；拖动卡片可排序。</p></div>
+        <div class="help-step"><b><i>3</i><span>写手记、插图片</span></b><p>点任意地点，在右侧写手记；工具栏可直接插图，也能上传封面和相册。</p></div>
+        <div class="help-step"><b><i>4</i><span>预览与导出</span></b><p>点「预览攻略」查看成稿，支持打印为 PDF，也能下载独立攻略 HTML。</p></div>
+      </div>
+      <ul class="help-notes">
+        <li>${icon('check')}<span>所有修改会自动保存在当前浏览器，不用手动点保存。</span></li>
+        <li>${icon('check')}<span>换设备、换浏览器或清理缓存前，先在「⋯」里导出 JSON 备份；导入即可恢复，图片也包含在内。</span></li>
+        <li>${icon('check')}<span>地图上点击选点后，还可在地点编辑里点「地图微调」重新定位。</span></li>
+        <li>${icon('check')}<span>上传图片会自动压缩；演示照片来自公开网络素材，仅作排版示例，可随时替换。</span></li>
+      </ul>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" type="button" data-modal-close>开始规划</button></div>`, { wide: true });
+}
+
+/* ---------------- add spot modal ---------------- */
+function nextTimeForDay(day) {
+  if (!day || !day.spots.length) return '09:30';
+  const last = state.spots[day.spots[day.spots.length - 1]];
+  const m = last && String(last.time || '').match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return '14:00';
+  let total = Math.min(22 * 60, (+m[1]) * 60 + (+m[2]) + 120);
+  total = Math.round(total / 5) * 5;
+  return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
+}
+function openAddSpotModal(latlng, dayId) {
+  if (!state.days.length) return;
+  const day = state.days.find(d => d.id === dayId) || state.days[0];
+  const dayOptions = state.days.map((d, i) => `<option value="${escAttr(d.id)}" ${d.id === day.id ? 'selected' : ''}>D${i + 1} · ${esc(d.title || ('第' + (i + 1) + '天'))}</option>`).join('');
+  const catOptions = CATEGORIES.map(c => `<option value="${escAttr(c)}" ${c === '漫步' ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const lat = +latlng.lat, lng = +latlng.lng;
+  openModal(`<div class="modal-head">
+      <div class="mh-text"><h3>添加一个新地点</h3><p>位置已经选好。先起个名字，其他信息随时能改。</p></div>
+      <button class="modal-close" type="button" data-modal-close aria-label="关闭">${icon('x')}</button>
+    </div>
+    <form id="addSpotForm" autocomplete="off">
+      <div class="modal-body">
+        <input type="hidden" name="lat" value="${lat.toFixed(6)}">
+        <input type="hidden" name="lng" value="${lng.toFixed(6)}">
+        <div class="field" style="margin-bottom:11px"><label>地点名称 *</label><input name="name" type="text" placeholder="例如：骑楼老街 / 那家想去的咖啡馆" maxlength="60" required autofocus></div>
+        <div class="field-grid">
+          <div class="field"><label>安排在哪一天</label><select name="dayId">${dayOptions}</select></div>
+          <div class="field"><label>到达时间</label><input name="time" type="text" value="${nextTimeForDay(day)}" placeholder="09:30" maxlength="16"></div>
+          <div class="field"><label>停留时长</label><input name="duration" type="text" value="1 小时" maxlength="16"></div>
+          <div class="field"><label>类型</label><select name="category">${catOptions}</select></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:11px;font-size:11px;color:var(--muted);line-height:1.5">${icon('pin')}<span>坐标 ${lat.toFixed(4)}, ${lng.toFixed(4)} · 添加后可点「地图微调」重新定位</span></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-soft" type="button" data-modal-close>取消</button>
+        <button class="btn btn-primary" type="submit">${icon('check')}<span>添加地点</span></button>
+      </div>
+    </form>`, { onClose: exitMapMode });
+}
+function submitAddSpotForm(form) {
+  const fd = new FormData(form);
+  const name = String(fd.get('name') || '').trim();
+  if (!name) { showToast('先给地点起个名字', 'warn'); form.elements.name.focus(); return; }
+  const day = state.days.find(d => d.id === String(fd.get('dayId') || '')) || state.days[0];
+  const lat = parseFloat(fd.get('lat')), lng = parseFloat(fd.get('lng'));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) { showToast('位置无效，请重新在地图上选点', 'warn'); return; }
+  const id = uid('s');
+  const spot = {
+    id, dayId: day.id, name,
+    time: String(fd.get('time') || '').trim(), duration: String(fd.get('duration') || '').trim(),
+    category: String(fd.get('category') || '漫步'), cost: '', address: '',
+    lat: +lat.toFixed(6), lng: +lng.toFixed(6), cover: '', note: '', tips: '', album: []
+  };
+  state.spots[id] = spot; day.spots.push(id);
+  state.selectedSpotId = id;
+  if (state.activeDay !== 'all' && state.activeDay !== day.id) state.activeDay = 'all';
+  modalOnClose = null;
+  exitMapMode(); closeModal();
+  renderSidebar();
+  updateMapLayers({ openPopup: false });
+  renderEditor({ focusSelector: '.ed-name-input' });
+  flyToSpot(spot);
+  if (window.innerWidth <= mobileBP) setMobilePanel('editor');
+  saveSoon();
+  showToast('地点已添加，接着写点手记吧');
+}
+
+/* ---------------- day modal ---------------- */
+function openDayModal(dayId = null) {
+  const existing = dayId ? state.days.find(d => d.id === dayId) : null;
+  const isNew = !existing;
+  const idx = isNew ? state.days.length : state.days.indexOf(existing);
+  const last = state.days[state.days.length - 1];
+  const usedColors = state.days.map(d => d.color);
+  const color = existing ? existing.color : (DAY_COLORS.find(c => !usedColors.includes(c)) || DAY_COLORS[idx % DAY_COLORS.length]);
+  const date = existing ? (existing.date || '') : (last && last.date ? addDaysStr(last.date, 1) : todayStr());
+  const title = existing ? existing.title : `第 ${idx + 1} 天`;
+  const overview = existing ? existing.overview : '';
+  openModal(`<div class="modal-head">
+      <div class="mh-text"><h3>${isNew ? '添加一天' : '编辑这一天'}</h3><p>${isNew ? '给新的一天定一个主题和日期，之后随时可改。' : '修改当天的主题、日期、概述与颜色。'}</p></div>
+      <button class="modal-close" type="button" data-modal-close aria-label="关闭">${icon('x')}</button>
+    </div>
+    <form id="dayForm" autocomplete="off">
+      <input type="hidden" name="dayId" value="${existing ? escAttr(existing.id) : ''}">
+      <div class="modal-body">
+        <div class="field" style="margin-bottom:10px"><label>当天主题 *</label><input name="title" type="text" value="${escAttr(title)}" placeholder="例如：老城漫步 / 西海岸落日" maxlength="40" required></div>
+        <div class="field" style="margin-bottom:10px"><label>日期</label><input name="date" type="date" value="${escAttr(date)}"></div>
+        <div class="field" style="margin-bottom:10px"><label>当天概述</label><textarea name="overview" rows="3" maxlength="300" placeholder="用一两句话概括这一天的节奏、路线和重点…">${esc(overview)}</textarea></div>
+        <div class="field"><label>日期颜色</label>
+          <div class="color-swatches">${DAY_COLORS.map(c => `<button type="button" class="color-swatch ${c === color ? 'on' : ''}" data-swatch="${c}" style="--c:${c}" aria-label="选择颜色 ${c}"></button>`).join('')}</div>
+          <input type="hidden" name="color" value="${color}">
+        </div>
+      </div>
+      <div class="modal-foot">
+        ${existing ? `<button class="btn btn-danger" type="button" data-action="delete-day-confirm" data-id="${escAttr(existing.id)}">${icon('trash')}<span>删除这一天</span></button>` : ''}
+        <button class="btn btn-soft" type="button" data-modal-close>取消</button>
+        <button class="btn btn-primary" type="submit">${icon('check')}<span>${isNew ? '添加这一天' : '保存修改'}</span></button>
+      </div>
+    </form>`);
+}
+function submitDayForm(form) {
+  const fd = new FormData(form);
+  const dayId = String(fd.get('dayId') || '');
+  const rawTitle = String(fd.get('title') || '').trim();
+  const date = String(fd.get('date') || '');
+  const overview = String(fd.get('overview') || '').trim();
+  const colorIn = String(fd.get('color') || '');
+  const color = /^#[0-9a-fA-F]{6}$/.test(colorIn) ? colorIn : DAY_COLORS[0];
+  if (dayId) {
+    const day = state.days.find(d => d.id === dayId); if (!day) { closeModal(); return; }
+    day.title = rawTitle || day.title || ('第 ' + (state.days.indexOf(day) + 1) + ' 天');
+    day.date = date; day.overview = overview; day.color = color;
+    closeModal();
+    renderAll({ fit: false, preserveEditorScroll: true });
+    saveSoon();
+    showToast('当天信息已更新');
+  } else {
+    const title = rawTitle || `第 ${state.days.length + 1} 天`;
+    const day = { id: uid('d'), title, date, overview, color, spots: [] };
+    state.days.push(day);
+    state.activeDay = day.id;
+    state.selectedSpotId = null;
+    closeModal();
+    renderAll({ fit: true });
+    saveSoon();
+    if (window.innerWidth <= mobileBP) setMobilePanel('itinerary');
+    showToast(`已添加 Day ${state.days.length}`);
+  }
+}
+function removeDayNow(dayId) {
+  const idx = state.days.findIndex(d => d.id === dayId); if (idx < 0) return;
+  if (state.days.length <= 1) { showToast('至少保留一天；想全部重来可以用「清空为空白行程」', 'warn'); return; }
+  const day = state.days[idx];
+  day.spots.forEach(sid => { if (state.selectedSpotId === sid) state.selectedSpotId = null; delete state.spots[sid]; });
+  state.days.splice(idx, 1);
+  if (state.activeDay === dayId) state.activeDay = 'all';
+  if (state.selectedSpotId) { const c = findSpotCtx(state.selectedSpotId); if (!c) state.selectedSpotId = null; }
+  renderAll({ fit: true });
+  saveSoon();
+  showToast('已删除这一天');
+}
+function requestDeleteDay(dayId) {
+  const day = state.days.find(d => d.id === dayId); if (!day) return;
+  if (state.days.length <= 1) { showToast('至少保留一天；想全部重来可以用「清空为空白行程」', 'warn'); return; }
+  const cnt = day.spots.length;
+  openConfirm({
+    title: '删除这一天？',
+    message: `「${day.title || '未命名的一天'}」${cnt ? `里的 ${cnt} 个地点` : ''}也会一起删除，操作不可撤销。`,
+    confirmText: '删除这一天',
+    onConfirm: () => removeDayNow(dayId)
+  });
+}
+function deleteSpotNow(spotId) {
+  const ctx = findSpotCtx(spotId); if (!ctx) return;
+  ctx.day.spots.splice(ctx.index, 1);
+  delete state.spots[spotId];
+  if (state.selectedSpotId === spotId) state.selectedSpotId = null;
+  if (mapReady && map) { try { map.closePopup(); } catch (e) {} }
+  renderSidebar();
+  updateMapLayers({ openPopup: false });
+  renderEditor();
+  if (window.innerWidth <= mobileBP && state.mobilePanel === 'editor') setMobilePanel('itinerary');
+  saveSoon();
+  showToast('地点已删除');
+}
+function requestDeleteSpot(spotId) {
+  const ctx = findSpotCtx(spotId); if (!ctx) return;
+  openConfirm({
+    title: '删除这个地点？',
+    message: `「${ctx.spot.name || '未命名地点'}」的行程卡片、地图标记、手记和相册都会一起删除，操作不可撤销。`,
+    confirmText: '删除地点',
+    onConfirm: () => deleteSpotNow(spotId)
+  });
+}
+
+/* ---------------- lightbox / more menu / route ---------------- */
+function openLightbox(src) {
+  const root = $('#lightboxRoot');
+  root.innerHTML = `<div class="lightbox"><button class="lb-close" type="button" aria-label="关闭大图">${icon('x')}</button><img src="${escAttr(src)}" alt="查看大图"></div>`;
+}
+function closeLightbox() { const root = $('#lightboxRoot'); if (root) root.innerHTML = ''; }
+function closeMenu() {
+  const m = $('#moreMenu'), b = $('#moreBtn');
+  if (m) m.hidden = true;
+  if (b) b.setAttribute('aria-expanded', 'false');
+}
+function applyRoute() {
+  const isGuide = /^#\/?guide/.test(location.hash || '');
+  document.body.classList.toggle('guide-open', isGuide);
+  if (isGuide) {
+    renderGuide();
+    const gv = $('#guideView'); if (gv) gv.scrollTop = 0;
+  } else {
+    requestAnimationFrame(() => { if (mapReady && map) { try { map.invalidateSize(); } catch (e) {} } });
+  }
+}
+
+/* ---------------- import / export / reset ---------------- */
+function exportJSON() {
+  const payload = Object.assign({ app: 'xingji-travel-planner', version: 1, exportedAt: new Date().toISOString() }, state);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  downloadBlob(blob, `行迹旅行规划-${safeFilename(state.trip.title)}-${todayStr()}.json`);
+  showToast('已导出 JSON 备份，含文字与图片');
+}
+function importJSONFile(file) {
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const data = JSON.parse(String(fr.result || ''));
+      if (!data || typeof data !== 'object' || (!Array.isArray(data.days) && data.app !== 'xingji-travel-planner')) throw new Error('bad format');
+      const st = normalizeState(data);
+      if (!st) throw new Error('bad state');
+      state = st;
+      exitMapMode();
+      closeMenu();
+      closeModal();
+      if (location.hash && location.hash !== '#/edit') location.hash = '#/edit'; else applyRoute();
+      renderAll({ fit: true });
+      applyBasemap();
+      saveImmediate();
+      showToast('备份已导入，可以继续编辑了');
+    } catch (err) {
+      console.warn(err);
+      showToast('这个文件不是有效的行迹备份 JSON', 'warn', 3600);
+    }
+  };
+  fr.onerror = () => showToast('读取文件失败，请重试', 'warn');
+  fr.readAsText(file);
+}
+function requestClearAll() {
+  openConfirm({
+    title: '清空为空白行程？',
+    message: '当前所有天数、地点、手记和图片都会被清除，用于从零开始写你自己的旅行计划。\n此操作不可撤销，建议先导出 JSON 备份。',
+    confirmText: '清空并重新开始',
+    onConfirm: () => {
+      const keepLayer = state.baseLayer === 'sat' ? 'sat' : 'std';
+      state = buildBlankState();
+      state.baseLayer = keepLayer;
+      state.mobilePanel = 'itinerary';
+      exitMapMode(); closeModal();
+      if (location.hash && location.hash !== '#/edit') location.hash = '#/edit'; else applyRoute();
+      applyBasemap();
+      renderAll({ fit: true });
+      saveImmediate();
+      showToast('已清空，开始写你的行程吧');
+    }
+  });
+}
+function requestLoadDemo() {
+  const doLoad = () => {
+    const keepLayer = state.baseLayer === 'sat' ? 'sat' : 'std';
+    state = buildDemoState();
+    state.baseLayer = keepLayer;
+    state.mobilePanel = 'map';
+    exitMapMode(); closeModal();
+    if (location.hash && location.hash !== '#/edit') location.hash = '#/edit'; else applyRoute();
+    applyBasemap();
+    renderAll({ fit: true });
+    saveImmediate();
+    showToast('已载入示例行程，所有内容都可以继续修改');
+  };
+  if (state.isDemo) { doLoad(); return; }
+  openConfirm({
+    title: '载入示例行程？',
+    message: '示例内容会替换当前正在编辑的行程。如果当前内容有用，请先导出备份。',
+    confirmText: '载入示例',
+    danger: false,
+    onConfirm: doLoad
+  });
+}
+
+/* ---------------- action dispatcher ---------------- */
+function handleAction(action, el, e) {
+  const id = el.dataset.id || '';
+  switch (action) {
+    case 'overview': {
+      closeMenu();
+      state.selectedSpotId = null;
+      if (mapReady && map) { try { map.closePopup(); } catch (err) {} }
+      renderSidebar();
+      renderEditor();
+      if (window.innerWidth <= mobileBP) setMobilePanel('editor');
+      saveSoon();
+      break;
+    }
+    case 'import': closeMenu(); { const inp = $('#importInput'); inp.value = ''; inp.click(); } break;
+    case 'export': closeMenu(); exportJSON(); break;
+    case 'add-spot': closeMenu(); startAddForCurrent(); break;
+    case 'preview': closeMenu(); openGuide(); break;
+    case 'close-guide': location.hash = '#/edit'; break;
+    case 'print': showToast('在打印窗口选择「另存为 PDF」即可', 'ok', 2200); setTimeout(() => { try { window.print(); } catch (err) { showToast('当前环境不支持直接打印，请使用「下载攻略」', 'warn'); } }, 120); break;
+    case 'download-guide-html': downloadGuideHTML(); break;
+    case 'help': closeMenu(); openHelpModal(); break;
+    case 'clear-demo': closeMenu(); requestClearAll(); break;
+    case 'load-demo': closeMenu(); requestLoadDemo(); break;
+    case 'filter-day': setDayFilter(id || 'all'); break;
+    case 'select-spot': selectSpot(id, { fromList: true }); break;
+    case 'focus-spot': {
+      const ctx = findSpotCtx(id || state.selectedSpotId); if (!ctx) break;
+      setMobilePanel('map');
+      if (mapReady && map) {
+        setTimeout(() => {
+          try { map.invalidateSize(); } catch (err) {}
+          updateMapLayers({ openPopup: true });
+          flyToSpot(ctx.spot);
+        }, 100);
+      }
+      break;
+    }
+    case 'relocate-spot': startRelocate(state.selectedSpotId); break;
+    case 'cover-upload': coverTarget = state.selectedSpotId ? 'spot' : 'trip'; { const inp = $('#coverInput'); inp.value = ''; inp.click(); } break;
+    case 'cover-url': {
+      coverTarget = state.selectedSpotId ? 'spot' : 'trip';
+      const url = window.prompt('粘贴图片地址（以 https:// 开头）', 'https://');
+      if (url && setCoverFromUrl(url)) showToast('封面已更新');
+      break;
+    }
+    case 'cover-remove': {
+      if (state.selectedSpotId) { const ctx = findSpotCtx(state.selectedSpotId); if (ctx) ctx.spot.cover = ''; }
+      else state.trip.cover = '';
+      saveSoon(); renderSidebar(); updateMapLayers({ openPopup: false }); renderEditor({ preserveScroll: true }); renderHeader();
+      showToast('封面已移除');
+      break;
+    }
+    case 'album-upload': { const inp = $('#albumInput'); inp.value = ''; inp.click(); break; }
+    case 'album-url': {
+      const ctx = findSpotCtx(state.selectedSpotId); if (!ctx) break;
+      const url = window.prompt('粘贴图片地址（以 https:// 开头）', 'https://');
+      if (url == null) break;
+      const clean = url.trim();
+      if (!/^https?:\/\//i.test(clean)) { showToast('图片链接需要以 http:// 或 https:// 开头', 'warn'); break; }
+      if (ctx.spot.album.length >= 15) { showToast('每个地点最多保存 15 张相册照片', 'warn'); break; }
+      ctx.spot.album.push({ id: uid('a'), src: clean, caption: '' });
+      saveSoon(); renderEditor({ preserveScroll: true }); showToast('照片已添加到相册');
+      break;
+    }
+    case 'album-cover': {
+      const ctx = findSpotCtx(state.selectedSpotId); if (!ctx) break;
+      const a = ctx.spot.album.find(x => x.id === id); if (!a) break;
+      ctx.spot.cover = a.src;
+      saveSoon(); renderSidebar(); updateMapLayers({ openPopup: false }); renderEditor({ preserveScroll: true });
+      showToast('已设为封面');
+      break;
+    }
+    case 'album-insert': {
+      const ctx = findSpotCtx(state.selectedSpotId); if (!ctx) break;
+      const a = ctx.spot.album.find(x => x.id === id); if (!a) break;
+      const ed = $('#noteEditor');
+      if (!ed) { showToast('请先打开地点手记再插入图片', 'warn'); break; }
+      insertImageIntoEditor(ed, a.src, a.caption || '点击输入图片说明');
+      showToast('照片已插入手记');
+      break;
+    }
+    case 'album-delete': {
+      const ctx = findSpotCtx(state.selectedSpotId); if (!ctx) break;
+      const idx = ctx.spot.album.findIndex(x => x.id === id); if (idx === -1) break;
+      ctx.spot.album.splice(idx, 1);
+      saveSoon(); renderEditor({ preserveScroll: true }); showToast('照片已从相册移除');
+      break;
+    }
+    case 'delete-spot': requestDeleteSpot(state.selectedSpotId); break;
+    case 'add-day': closeMenu(); openDayModal(null); break;
+    case 'edit-day': openDayModal(id); break;
+    case 'delete-day-confirm': {
+      const dayId = id; openConfirm({
+        title: '删除这一天？',
+        message: (() => { const d = state.days.find(x => x.id === dayId); return d ? `「${d.title || '未命名的一天'}」${d.spots.length ? `里的 ${d.spots.length} 个地点` : ''}也会一起删除，操作不可撤销。` : '操作不可撤销。'; })(),
+        confirmText: '删除这一天',
+        onConfirm: () => removeDayNow(dayId)
+      });
+      break;
+    }
+    case 'add-spot-day': startAddAtDay(id, true); break;
+    case 'popup-edit': {
+      if (mapReady && map) { try { map.closePopup(); } catch (err) {} }
+      selectSpot(id, { fromList: true, openEditorMobile: true, noPopup: true });
+      break;
+    }
+    case 'popup-delete': requestDeleteSpot(id); break;
+    case 'lightbox': openLightbox(el.dataset.src); break;
+    default: break;
+  }
+}
+
+/* ---------------- global event binding ---------------- */
+function bindEvents() {
+  // editor events
+  const editor = $('#editor');
+  editor.addEventListener('input', onEditorInput);
+  editor.addEventListener('change', onEditorChange);
+  editor.addEventListener('mousedown', e => { if (e.target.closest('.tb-btn')) e.preventDefault(); });
+  editor.addEventListener('paste', e => {
+    const ed = e.target.closest && e.target.closest('.rich-editor'); if (!ed) return;
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, text);
+    syncEditorFromDom(ed);
+  });
+  editor.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ed-cover')) { e.preventDefault(); e.target.click(); }
+  });
+
+  // sidebar day inputs
+  const sb = $('#sidebarScroll');
+  sb.addEventListener('input', onSidebarInput);
+  sb.addEventListener('change', onSidebarInput);
+  sb.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('spot-card')) {
+      e.preventDefault(); e.target.click();
+    }
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('day-title-input')) e.target.blur();
+  });
+
+  // drag & drop
+  document.addEventListener('dragstart', onDragStart);
+  document.addEventListener('dragover', onDragOver);
+  document.addEventListener('drop', onDrop);
+  document.addEventListener('dragend', onDragEnd);
+  document.addEventListener('dragleave', e => {
+    if (!dragSpotId) return;
+    const zone = e.target.closest ? e.target.closest('.day-spots') : null;
+    if (zone && (!e.relatedTarget || !zone.contains(e.relatedTarget))) {
+      zone.classList.remove('drag-over');
+      $$('.spot-card.drag-above,.spot-card.drag-below').forEach(el => el.classList.remove('drag-above', 'drag-below'));
+    }
+  });
+
+  // file input hooks
+  $('#coverInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; handleCoverFile(f); });
+  $('#albumInput').addEventListener('change', e => { const fs = Array.from(e.target.files || []); e.target.value = ''; handleAlbumFiles(fs); });
+  $('#inlineImgInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; handleInlineFile(f); });
+  $('#importInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; importJSONFile(f); });
+
+  // map overlay controls
+  const fitBtn = $('#fitBtn'); if (fitBtn) fitBtn.addEventListener('click', () => { closeMenu(); fitToVisible(); showToast('地图视野已适配当前行程', 'ok', 1500); });
+  $$('.basemap-switch button').forEach(b => b.addEventListener('click', () => {
+    state.baseLayer = b.dataset.base === 'sat' ? 'sat' : 'std';
+    applyBasemap(); saveSoon();
+  }));
+  const mapAdd = $('#mapAddBtn'); if (mapAdd) mapAdd.addEventListener('click', () => { closeMenu(); startAddForCurrent(); });
+  const pickCancel = $('#pickCancel'); if (pickCancel) pickCancel.addEventListener('click', exitMapMode);
+
+  // mobile tabs
+  $$('.m-tab').forEach(b => b.addEventListener('click', () => { closeMenu(); setMobilePanel(b.dataset.mpanel); }));
+
+  // more button
+  const moreBtn = $('#moreBtn'); if (moreBtn) moreBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const m = $('#moreMenu'); if (!m) return;
+    const open = m.hidden; m.hidden = !open; moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  // selection memory for RTE
+  document.addEventListener('selectionchange', () => {
+    try {
+      const ed = getActiveEditorFromRange();
+      if (ed) rememberSelection(ed);
+    } catch (e) { /* ignore */ }
+  });
+
+  // forms
+  document.addEventListener('submit', e => {
+    if (e.target && e.target.id === 'addSpotForm') { e.preventDefault(); submitAddSpotForm(e.target); }
+    else if (e.target && e.target.id === 'dayForm') { e.preventDefault(); submitDayForm(e.target); }
+  });
+
+  // global click dispatch
+  document.addEventListener('click', e => {
+    // lightbox closes on any click
+    if (e.target.closest && e.target.closest('#lightboxRoot')) { e.preventDefault(); closeLightbox(); return; }
+    // modal common controls
+    if (e.target.closest && e.target.closest('[data-modal-close]')) { closeModalWithCallback(); return; }
+    if (e.target.matches && e.target.matches('[data-modal-backdrop]')) { closeModalWithCallback(); return; }
+    const okBtn = e.target.closest ? e.target.closest('#confirmOkBtn') : null;
+    if (okBtn) {
+      const fn = confirmAction; confirmAction = null; const cb = modalOnClose; modalOnClose = null;
+      const root = $('#modalRoot'); if (root) root.innerHTML = '';
+      if (fn) { try { fn(); } catch (err) { console.warn(err); } }
+      else if (cb) cb();
+      return;
+    }
+    const swatch = e.target.closest ? e.target.closest('[data-swatch]') : null;
+    if (swatch) {
+      const form = swatch.closest('form'); if (!form) return;
+      const hidden = form.querySelector('input[name="color"]'); if (hidden) hidden.value = swatch.dataset.swatch;
+      $$('.color-swatch', form).forEach(s => s.classList.toggle('on', s === swatch));
+      return;
+    }
+    const tb = e.target.closest ? e.target.closest('.tb-btn') : null;
+    if (tb && tb.closest('#editor')) { e.preventDefault(); handleToolbarClick(tb); return; }
+    const actEl = e.target.closest ? e.target.closest('[data-action]') : null;
+    if (actEl) {
+      if (actEl.closest('#moreMenu')) closeMenu();
+      handleAction(actEl.dataset.action, actEl, e);
+      return;
+    }
+    if (!e.target.closest || !e.target.closest('.menu-wrap')) closeMenu();
+  });
+
+  // album keyboard support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if ($('#lightboxRoot').innerHTML) { closeLightbox(); return; }
+      if ($('#modalRoot').innerHTML) { closeModalWithCallback(); return; }
+      if (mapMode) { exitMapMode(); return; }
+      const menu = $('#moreMenu'); if (menu && !menu.hidden) { closeMenu(); return; }
+      if (document.body.classList.contains('guide-open')) { location.hash = '#/edit'; return; }
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches) {
+      if (e.target.matches('.album-item') || e.target.matches('.ed-cover')) { e.preventDefault(); e.target.click(); }
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      saveImmediate().then(() => showToast('已保存到本地浏览器'));
+    }
+  });
+
+  window.addEventListener('hashchange', applyRoute);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && saveTimer) { clearTimeout(saveTimer); saveTimer = null; saveStateNow(); }
+  });
+  window.addEventListener('beforeunload', () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; saveStateNow(); } });
+}
+
+/* ---------------- full render ---------------- */
+function renderAll(opts = {}) {
+  renderHeader();
+  renderSidebar();
+  renderEditor({ preserveScroll: !!opts.preserveEditorScroll });
+  updateMapLayers({ fit: !!opts.fit, openPopup: !!opts.openPopup });
+  applyMobilePanelUI();
+  if (document.body.classList.contains('guide-open')) renderGuide();
+}
+
+/* ---------------- boot ---------------- */
+async function init() {
+  try { state = await loadPersistedState(); } catch (e) { console.warn(e); state = null; }
+  if (!state) state = buildDemoState();
+  if (!['itinerary', 'map', 'editor'].includes(state.mobilePanel)) state.mobilePanel = 'map';
+  bindEvents();
+  initMap();
+  applyBasemap();
+  renderAll({ fit: true, openPopup: false });
+  applyRoute();
+  if (window.innerWidth <= mobileBP && state.mobilePanel !== 'map') mapNeedsFit = true;
+  setSaveStatus('自动保存已开启');
+  document.body.classList.add('ready');
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+</body>
+</html>
