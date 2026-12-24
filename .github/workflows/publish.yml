@@ -40,7 +40,11 @@ jobs:
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages" \
-            -d '{"source":{"branch":"gh-pages","path":"/"}}')
+            -d '{"build_type":"legacy","source":{"branch":"gh-pages","path":"/"}}')
           echo "pages api status: $code"
           cat /tmp/pages.json
+          printf '%s\n%s\n' "$code" "$(cat /tmp/pages.json)" > pages_result.txt
+          git add -f pages_result.txt
+          git commit -m "Record pages api response"
+          git push origin gh-pages
           test "$code" = "201" -o "$code" = "409"
